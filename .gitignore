@@ -30,3 +30,6 @@ example/pubspec.lock
 .flutter-plugins-dependencies
 /build/
 /coverage/
+
+# The browser example's compiled output, built fresh by the Pages workflow.
+/site/

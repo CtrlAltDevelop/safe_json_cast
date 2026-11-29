@@ -1,4 +1,5 @@
 import 'casts.dart' as casts;
+import 'exception.dart';
 
 /// Reads typed values straight off a decoded JSON object.
 ///
@@ -83,11 +84,18 @@ extension SafeJsonMap on Map<String, dynamic> {
   /// Reads [field] as a non-null [DateTime].
   ///
   /// Pass [unit] to read a numeric epoch in a known unit rather than the
-  /// magnitude guess. See [casts.asDateTime].
+  /// magnitude guess, and [missingZone] to say what a zone-less ISO string
+  /// means. See [casts.asDateTime].
   DateTime asDateTime(
     String field, {
     casts.EpochUnit unit = casts.EpochUnit.guess,
-  }) => casts.asDateTime(this[field], field: field, unit: unit);
+    casts.MissingZone missingZone = casts.MissingZone.local,
+  }) => casts.asDateTime(
+    this[field],
+    field: field,
+    unit: unit,
+    missingZone: missingZone,
+  );
 
   /// Reads [field] as a [DateTime], or `null` when absent or null.
   ///
@@ -95,7 +103,13 @@ extension SafeJsonMap on Map<String, dynamic> {
   DateTime? asNullableDateTime(
     String field, {
     casts.EpochUnit unit = casts.EpochUnit.guess,
-  }) => casts.asNullableDateTime(this[field], field: field, unit: unit);
+    casts.MissingZone missingZone = casts.MissingZone.local,
+  }) => casts.asNullableDateTime(
+    this[field],
+    field: field,
+    unit: unit,
+    missingZone: missingZone,
+  );
 
   /// Reads [field] as a non-null nested JSON object. See [casts.asMap].
   Map<String, dynamic> asMap(String field) =>
@@ -157,6 +171,13 @@ extension SafeJsonMap on Map<String, dynamic> {
         casts.asMap(raw, field: elementField),
   );
 
+  /// Reads [field] as a list of nested JSON objects, or `null` when absent or
+  /// null.
+  ///
+  /// See [asMapList].
+  List<Map<String, dynamic>>? asNullableMapList(String field) =>
+      this[field] == null ? null : asMapList(field);
+
   /// Reads [field] as a non-null list of [String]s.
   ///
   /// A shorthand for [asList] with an [casts.asString] element cast.
@@ -165,6 +186,12 @@ extension SafeJsonMap on Map<String, dynamic> {
     element: (Object? raw, String elementField) =>
         casts.asString(raw, field: elementField),
   );
+
+  /// Reads [field] as a list of [String]s, or `null` when absent or null.
+  ///
+  /// See [asStringList].
+  List<String>? asNullableStringList(String field) =>
+      this[field] == null ? null : asStringList(field);
 
   /// Reads [field] as a non-null [num].
   ///
@@ -251,6 +278,12 @@ extension SafeJsonMap on Map<String, dynamic> {
         casts.asInt(raw, field: elementField),
   );
 
+  /// Reads [field] as a list of [int]s, or `null` when absent or null.
+  ///
+  /// See [asIntList].
+  List<int>? asNullableIntList(String field) =>
+      this[field] == null ? null : asIntList(field);
+
   /// Reads [field] as a non-null list of [double]s.
   ///
   /// A shorthand for [asList] with an [casts.asDouble] element cast.
@@ -259,6 +292,12 @@ extension SafeJsonMap on Map<String, dynamic> {
     element: (Object? raw, String elementField) =>
         casts.asDouble(raw, field: elementField),
   );
+
+  /// Reads [field] as a list of [double]s, or `null` when absent or null.
+  ///
+  /// See [asDoubleList].
+  List<double>? asNullableDoubleList(String field) =>
+      this[field] == null ? null : asDoubleList(field);
 
   /// Reads [field] as a non-null [String], rejecting a non-[String].
   ///
@@ -357,6 +396,16 @@ extension SafeJsonMap on Map<String, dynamic> {
     allowDuplicates: allowDuplicates,
   );
 
+  /// Reads [field] as a [Set] of [String]s, or `null` when absent or null.
+  ///
+  /// See [asStringSet].
+  Set<String>? asNullableStringSet(
+    String field, {
+    bool allowDuplicates = true,
+  }) => this[field] == null
+      ? null
+      : asStringSet(field, allowDuplicates: allowDuplicates);
+
   /// Whether [path] resolves to anything, walking nested objects and arrays.
   ///
   /// Answers for a path what [hasKey] answers for a key: `true` when the path
@@ -386,8 +435,70 @@ extension SafeJsonMap on Map<String, dynamic> {
   ///
   /// Any cast in this package fits [cast] directly, and so does an
   /// `asNullable…` one when the leaf is optional.
-  T castAt<T>(
-    String path,
-    T Function(Object? value, {required String field}) cast,
-  ) => cast(casts.valueAtPath(this, path), field: path);
+  T castAt<T>(String path, casts.JsonCast<T> cast) =>
+      cast(casts.valueAtPath(this, path), field: path);
+
+  /// Applies every cast in [fields] and returns each failure, instead of
+  /// stopping at the first one.
+  ///
+  /// The whole payload is reported in one pass, so a caller fixing a bad
+  /// response sees every bad field at once rather than one per round trip:
+  ///
+  /// ```dart
+  /// final errors = json.collectErrors({
+  ///   'symbol': asString,
+  ///   'lastPrice': asDouble,
+  ///   'data.orders[0].qty': asInt,
+  /// });
+  /// if (errors.isNotEmpty) {
+  ///   throw StateError(errors.map((e) => e.message).join('\n'));
+  /// }
+  /// ```
+  ///
+  /// Each key is read the way [castAt] reads a path, so a plain field name and
+  /// a nested path both work. The converted values are discarded — this
+  /// validates a payload, it does not build anything. The returned list is
+  /// unmodifiable and in the order [fields] was written.
+  List<JsonCastException> collectErrors(
+    Map<String, casts.JsonCast<Object?>> fields,
+  ) {
+    final List<JsonCastException> errors = <JsonCastException>[];
+    for (final MapEntry<String, casts.JsonCast<Object?>> e in fields.entries) {
+      try {
+        e.value(casts.valueAtPath(this, e.key), field: e.key);
+      } on JsonCastException catch (error) {
+        errors.add(error);
+      }
+    }
+    return List<JsonCastException>.unmodifiable(errors);
+  }
+
+  /// Throws when this object carries a key that is not in [allowed].
+  ///
+  /// The casts here all read by name, so a field the server renamed simply
+  /// reads as `null` and the payload looks merely incomplete. Call this at the
+  /// top of a `fromJson` to make that rename loud instead:
+  ///
+  /// ```dart
+  /// json.rejectUnknownKeys({'symbol', 'lastPrice', 'updateTime'});
+  /// ```
+  ///
+  /// Every unknown key is named in the message, so one call reports them all.
+  void rejectUnknownKeys(Set<String> allowed) {
+    final List<String> unknown = <String>[
+      for (final String key in keys)
+        if (!allowed.contains(key)) key,
+    ];
+    if (unknown.isEmpty) return;
+    final String named = unknown.map((String k) => '"$k"').join(', ');
+    final String expected = allowed.join(', ');
+    throw JsonCastException(
+      field: unknown.first,
+      value: this[unknown.first],
+      expectedType: 'one of $expected',
+      message: unknown.length == 1
+          ? 'Unexpected field $named, expected one of $expected.'
+          : 'Unexpected fields $named, expected one of $expected.',
+    );
+  }
 }
