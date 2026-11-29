@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>safe_json_cast</title>
+    <meta
+      name="description"
+      content="Typed casts for decoded JSON that fail loudly and name the field."
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fbfbfa;
+        --panel: #ffffff;
+        --line: #e3e1dc;
+        --ink: #1d1c1a;
+        --muted: #6c6a65;
+        --ok: #1a6b3c;
+        --bad: #a5301f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #15140f;
+          --panel: #1e1d18;
+          --line: #35332c;
+          --ink: #eceae4;
+          --muted: #9b9890;
+          --ok: #6bbd8c;
+          --bad: #e8826f;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 40px 16px 64px;
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px/1.6 ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 28px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        margin: 28px 0 8px;
+      }
+      p {
+        color: var(--muted);
+        margin: 0 0 8px;
+      }
+      a {
+        color: inherit;
+      }
+      code,
+      pre,
+      textarea {
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 13px;
+      }
+      textarea,
+      .out {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        color: inherit;
+        padding: 12px 14px;
+      }
+      textarea {
+        min-height: 230px;
+        resize: vertical;
+      }
+      .out {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        min-height: 46px;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      footer {
+        margin-top: 40px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>safe_json_cast</h1>
+      <p>
+        Typed casts for decoded JSON that fail loudly and name the field. Edit
+        the payload below and watch the message follow it.
+      </p>
+      <p>
+        <a href="https://pub.dev/packages/safe_json_cast">pub.dev</a> ·
+        <a href="https://github.com/CtrlAltDevelop/safe_json_cast">source</a>
+      </p>
+
+      <h2>Payload</h2>
+      <textarea id="payload" spellcheck="false">
+{
+  "symbol": "ETHUSDT",
+  "lastPrice": "n/a",
+  "priceChangePercent": 0.3,
+  "tradable": "maybe",
+  "updateTime": "2026-08-23T09:15:00Z",
+  "tags": ["spot", "futures"]
+}</textarea
+      >
+
+      <h2>Ticker.fromJson — stops at the first bad field</h2>
+      <pre id="parsed" class="out"></pre>
+
+      <h2>collectErrors — reports every bad field at once</h2>
+      <pre id="errors" class="out"></pre>
+
+      <footer>
+        The model is the one in
+        <a
+          href="https://github.com/CtrlAltDevelop/safe_json_cast/blob/main/example/safe_json_cast_example.dart"
+          >example/safe_json_cast_example.dart</a
+        >, compiled to JavaScript. Nothing leaves the browser.
+      </footer>
+    </main>
+    <script defer src="main.dart.js"></script>
+  </body>
+</html>

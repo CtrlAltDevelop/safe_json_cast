@@ -1,5 +1,12 @@
 import 'exception.dart';
 
+/// The shape every cast in this package has: a raw JSON value in, a [T] out,
+/// and the name of the field to quote when it fails.
+///
+/// Named so a cast can be passed around — to [SafeJsonMap.castAt], or as a
+/// value in the map [SafeJsonMap.collectErrors] takes.
+typedef JsonCast<T> = T Function(Object? value, {required String field});
+
 /// How a numeric epoch timestamp should be read by [asDateTime].
 enum EpochUnit {
   /// Read the number as whole seconds since the Unix epoch.
@@ -15,6 +22,43 @@ enum EpochUnit {
   /// milliseconds, anything smaller is seconds. The default, and a heuristic —
   /// see [asDateTime].
   guess,
+}
+
+/// What [asDateTime] should do with an ISO 8601 string that names no time
+/// zone — `'2026-08-23T09:15:00'`, or a bare `'2026-08-23'`.
+///
+/// Such a timestamp means nothing on its own, and [DateTime.parse] reads it in
+/// the machine's zone, so the same payload becomes a different instant on a
+/// laptop in Tehran and a server in UTC. Which of these is right depends on
+/// the API, so there is no safe default — [local] is the one Dart already
+/// gives, kept so the behaviour does not change under anyone.
+enum MissingZone {
+  /// Read it in the machine's local zone, as [DateTime.parse] does.
+  local,
+
+  /// Read the same wall clock as UTC. The right choice for an API that means
+  /// UTC and simply does not write the `Z`.
+  utc,
+
+  /// Refuse it, naming the field. For an API where a zone-less timestamp is a
+  /// bug rather than a convention.
+  reject,
+}
+
+/// One trailing time-zone designator: `Z`, `+03`, `+0330` or `-05:00`.
+final RegExp _zoneSuffix = RegExp(r'(?:[Zz]|[+-]\d{2}:?(?:\d{2})?)$');
+
+/// Where the time part of an ISO 8601 string starts, so a zone designator is
+/// never confused with the date's own hyphens.
+final RegExp _timeSeparator = RegExp('[Tt ]');
+
+/// Whether [text] states a time zone at all.
+///
+/// A date with no time part — `'2026-08-23'` — states none either, and is as
+/// ambiguous as a zone-less time.
+bool _hasZone(String text) {
+  final int separator = text.indexOf(_timeSeparator);
+  return separator != -1 && _zoneSuffix.hasMatch(text.substring(separator));
 }
 
 /// Rejects [converted] when it falls outside an inclusive bound the caller
@@ -46,11 +90,19 @@ T _checkRange<T extends num>(
   return converted;
 }
 
+/// Strips grouping commas and surrounding whitespace from [text], without
+/// allocating when there is nothing to strip — the common case for a numeric
+/// field that arrived as a plain string.
+String _normalizeNumber(String text) {
+  final String trimmed = text.trim();
+  return trimmed.contains(',') ? trimmed.replaceAll(',', '') : trimmed;
+}
+
 /// Parses [text] as a decimal number after stripping grouping commas and
 /// surrounding whitespace, or returns `null` when it is not one — or is not
 /// finite, so `'NaN'`, `'Infinity'` and `'1e999'` never get through.
 double? _parseFinite(String text) {
-  final double? parsed = double.tryParse(text.replaceAll(',', '').trim());
+  final double? parsed = double.tryParse(_normalizeNumber(text));
   return parsed != null && parsed.isFinite ? parsed : null;
 }
 
@@ -183,7 +235,7 @@ int asInt(Object? value, {required String field, num? min, num? max}) {
     return _checkRange(value.toInt(), field, value, 'int', min, max);
   }
   if (value is String) {
-    final String text = value.replaceAll(',', '').trim();
+    final String text = _normalizeNumber(value);
     final int? exact = int.tryParse(text);
     if (exact != null) {
       return _checkRange(exact, field, value, 'int', min, max);
@@ -246,7 +298,10 @@ bool? asNullableBool(Object? value, {required String field}) {
 /// Casts a raw JSON value to a non-null [DateTime].
 ///
 /// A [DateTime] passes through. A [String] is read with [DateTime.parse], so
-/// ISO 8601 works and the result keeps whatever zone the text specified. A
+/// ISO 8601 works and the result keeps whatever zone the text specified.
+/// When the text specifies none, [missingZone] decides — see [MissingZone],
+/// and note that the default keeps Dart's own behaviour of reading it in the
+/// machine's local zone. A
 /// [num] is treated as a Unix epoch offset and always yields a UTC
 /// [DateTime]: values of 1e12 and above are read as milliseconds, smaller ones
 /// as seconds.
@@ -270,11 +325,39 @@ DateTime asDateTime(
   Object? value, {
   required String field,
   EpochUnit unit = EpochUnit.guess,
+  MissingZone missingZone = MissingZone.local,
 }) {
   if (value is DateTime) return value;
   if (value is String) {
-    final parsed = DateTime.tryParse(value.trim());
-    if (parsed != null) return parsed;
+    final String text = value.trim();
+    final DateTime? parsed = DateTime.tryParse(text);
+    if (parsed != null) {
+      if (_hasZone(text)) return parsed;
+      switch (missingZone) {
+        case MissingZone.local:
+          return parsed;
+        case MissingZone.utc:
+          return DateTime.utc(
+            parsed.year,
+            parsed.month,
+            parsed.day,
+            parsed.hour,
+            parsed.minute,
+            parsed.second,
+            parsed.millisecond,
+            parsed.microsecond,
+          );
+        case MissingZone.reject:
+          throw JsonCastException(
+            field: field,
+            value: value,
+            expectedType: 'DateTime',
+            message:
+                'Field "$field"="$value" names no time zone, so the instant '
+                'it means depends on where this code runs.',
+          );
+      }
+    }
   }
   if (value is num && value.isFinite) {
     final int epoch = value.toInt();
@@ -308,9 +391,10 @@ DateTime? asNullableDateTime(
   Object? value, {
   required String field,
   EpochUnit unit = EpochUnit.guess,
+  MissingZone missingZone = MissingZone.local,
 }) {
   if (value == null) return null;
-  return asDateTime(value, field: field, unit: unit);
+  return asDateTime(value, field: field, unit: unit, missingZone: missingZone);
 }
 
 /// Casts a raw JSON value to a non-null JSON object.
@@ -412,7 +496,7 @@ num asNum(Object? value, {required String field, num? min, num? max}) {
     return _checkRange(value, field, value, 'num', min, max);
   }
   if (value is String) {
-    final num? parsed = num.tryParse(value.replaceAll(',', '').trim());
+    final num? parsed = num.tryParse(_normalizeNumber(value));
     if (parsed != null && parsed.isFinite) {
       return _checkRange(parsed, field, value, 'num', min, max);
     }
@@ -452,7 +536,7 @@ BigInt asBigInt(Object? value, {required String field}) {
     return BigInt.from(value);
   }
   if (value is String) {
-    final parsed = BigInt.tryParse(value.replaceAll(',', '').trim());
+    final parsed = BigInt.tryParse(_normalizeNumber(value));
     if (parsed != null) return parsed;
   }
   throw JsonCastException.unparsable(
@@ -772,7 +856,7 @@ Duration asDuration(
   final num? amount = value is num
       ? value
       : value is String
-      ? num.tryParse(value.replaceAll(',', '').trim())
+      ? num.tryParse(_normalizeNumber(value))
       : null;
   if (amount != null && amount.isFinite) {
     final double micros = switch (unit) {
@@ -897,17 +981,13 @@ bool pathExists(Object? root, String path) => _walkPath(root, path).present;
 _PathResult _walkPath(Object? root, String path) {
   Object? current = root;
   bool present = true;
-  final StringBuffer walked = StringBuffer();
+  final List<String> segments = _cachedSegments(path);
 
-  for (final String segment in _pathSegments(path)) {
+  for (int i = 0; i < segments.length; i++) {
+    final String segment = segments[i];
     final bool isIndex = segment.startsWith('[');
-    final String consumed = walked.isEmpty
-        ? segment
-        : isIndex
-        ? '$walked$segment'
-        : '$walked.$segment';
 
-    if (!present || (current == null && walked.isNotEmpty)) {
+    if (!present || (current == null && i > 0)) {
       return const _PathResult(null, false);
     }
 
@@ -915,7 +995,7 @@ _PathResult _walkPath(Object? root, String path) {
       final int? index = int.tryParse(segment.substring(1, segment.length - 1));
       if (index == null) {
         throw JsonCastException(
-          field: consumed,
+          field: _joinSegments(segments, i + 1),
           value: segment,
           expectedType: 'an array index',
           message: 'Path segment "$segment" of "$path" is not an array index.',
@@ -923,7 +1003,7 @@ _PathResult _walkPath(Object? root, String path) {
       }
       if (current is! List) {
         throw JsonCastException.wrongType(
-          field: walked.toString(),
+          field: _joinSegments(segments, i),
           value: current,
           expectedType: 'a JSON array',
         );
@@ -933,7 +1013,7 @@ _PathResult _walkPath(Object? root, String path) {
     } else {
       if (current is! Map) {
         throw JsonCastException.wrongType(
-          field: walked.toString(),
+          field: _joinSegments(segments, i),
           value: current,
           expectedType: 'a JSON object',
         );
@@ -941,11 +1021,41 @@ _PathResult _walkPath(Object? root, String path) {
       present = current.containsKey(segment);
       current = current[segment];
     }
-    walked
-      ..clear()
-      ..write(consumed);
   }
   return _PathResult(current, present);
+}
+
+/// Rebuilds the first [count] path [segments] into the dotted-and-bracketed
+/// form the caller wrote, for a failure message. Only the error path pays for
+/// it; a walk that succeeds never builds a string at all.
+String _joinSegments(List<String> segments, int count) {
+  final StringBuffer out = StringBuffer();
+  for (int i = 0; i < count; i++) {
+    final String segment = segments[i];
+    if (i > 0 && !segment.startsWith('[')) out.write('.');
+    out.write(segment);
+  }
+  return out.toString();
+}
+
+/// The segments of each path [_walkPath] has been given.
+///
+/// Paths are string literals at the call site in practice, so a handful of
+/// entries serves a whole program and the split-and-match runs once each.
+///
+/// ponytail: capped and cleared wholesale rather than evicted by use, which
+/// would need a linked map for a table this small. Swap in an LRU if a caller
+/// ever generates enough distinct paths for the clearing to show up.
+final Map<String, List<String>> _segmentCache = <String, List<String>>{};
+
+/// How many distinct paths [_segmentCache] holds before it is cleared.
+const int _maxCachedPaths = 512;
+
+List<String> _cachedSegments(String path) {
+  final List<String>? hit = _segmentCache[path];
+  if (hit != null) return hit;
+  if (_segmentCache.length >= _maxCachedPaths) _segmentCache.clear();
+  return _segmentCache[path] = _pathSegments(path).toList(growable: false);
 }
 
 /// Splits `'data.orders[0].price'` into `data`, `orders`, `[0]`, `price`.
@@ -957,9 +1067,11 @@ Iterable<String> _pathSegments(String path) sync* {
       continue;
     }
     if (bracket > 0) yield part.substring(0, bracket);
-    final RegExp index = RegExp(r'\[[^\]]*\]');
-    for (final RegExpMatch match in index.allMatches(part, bracket)) {
+    for (final RegExpMatch match in _indexSegment.allMatches(part, bracket)) {
       yield match.group(0)!;
     }
   }
 }
+
+/// One bracketed array index in a path, compiled once rather than per call.
+final RegExp _indexSegment = RegExp(r'\[[^\]]*\]');

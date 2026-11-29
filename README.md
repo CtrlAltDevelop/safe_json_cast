@@ -3,7 +3,10 @@
 [![pub package](https://img.shields.io/pub/v/safe_json_cast.svg)](https://pub.dev/packages/safe_json_cast)
 [![pub points](https://img.shields.io/pub/points/safe_json_cast)](https://pub.dev/packages/safe_json_cast/score)
 [![CI](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/blob/main/LICENSE)
+[![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdevelop.github.io/safe_json_cast/)
+[![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/blob/main/LICENSE)
+[![Dart](https://img.shields.io/badge/Dart-%5E3.12-0175C2?logo=dart&logoColor=white)](https://dart.dev)
+[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/safe_json_cast)](https://github.com/CtrlAltDevelop/safe_json_cast/commits)
 
 Typed casts for decoded JSON that **fail loudly and name the field**, so a
 malformed payload surfaces at the parse site instead of as a `NaN` in a chart
@@ -40,11 +43,17 @@ FormatException: Field "lastPrice"="n/a" cannot be parsed as double.
 That message names the contract that broke, which is usually enough to file the
 bug against the right side of it.
 
+## Try it
+
+[ctrlaltdevelop.github.io/safe_json_cast](https://ctrlaltdevelop.github.io/safe_json_cast/)
+runs the [example model](example/safe_json_cast_example.dart) in the browser
+against a payload you can edit. Break a field and the message follows it.
+
 ## Install
 
 ```yaml
 dependencies:
-  safe_json_cast: ">=1.2.0 <2.0.0"
+  safe_json_cast: ">=1.4.0 <2.0.0"
 ```
 
 Requires Dart 3.12.0 or newer — Flutter 3.44.0 or newer, if you are on
@@ -125,8 +134,9 @@ json.asList(
 ```
 
 `asStringList`, `asIntList`, `asDoubleList` and `asMapList` are shorthands for
-the common cases. Lists come back fixed-length; pass `growable: true` when you
-need to add to one.
+the common cases, each with an `asNullable…` twin for a list that may be
+absent. Lists come back fixed-length; pass `growable: true` when you need to
+add to one.
 
 ## Enums and dictionaries
 
@@ -195,7 +205,8 @@ json.castAt('data.orders[0].price', asDouble);
 // FormatException: Field "data.orders[0].price"="n/a" cannot be parsed as double.
 ```
 
-Any cast fits, including the `asNullable…` ones. An absent step along the way
+Any cast fits, including the `asNullable…` ones — `JsonCast<T>` is that shape,
+named, for when one has to be stored or passed on. An absent step along the way
 resolves to `null`, so the cast decides whether that is an error; a step that
 is *present but unwalkable* — indexing into a string — throws, naming the part
 of the path that did work. `valueAt` returns the raw value and `hasPath` is the
@@ -224,6 +235,62 @@ present-but-null field has to be told apart from an absent one, ask first:
 if (json.hasKey('memo')) { /* the server sent the field, possibly as null */ }
 ```
 
+That cuts the other way too: a field the server *renames* reads as `null`
+rather than as an error, so a payload that quietly changed shape looks merely
+incomplete. `rejectUnknownKeys` makes the rename loud, naming every key it did
+not expect:
+
+```dart
+json.rejectUnknownKeys({'symbol', 'lastPrice', 'updateTime'});
+// FormatException: Unexpected field "last_price", expected one of symbol,
+// lastPrice, updateTime.
+```
+
+## Reporting every bad field at once
+
+The casts throw on the first failure, which is what you want inside a
+`fromJson`. At a boundary where the point is to *report* a bad payload, that
+means one round trip per broken field. `collectErrors` applies a set of casts
+and hands back every failure instead:
+
+```dart
+final errors = json.collectErrors({
+  'symbol': asString,
+  'lastPrice': asDouble,
+  'data.orders[0].qty': asInt,
+});
+if (errors.isNotEmpty) {
+  log.warn(errors.map((e) => '${e.field}: ${e.message}').join('\n'));
+}
+```
+
+Each key is read the way `castAt` reads one, so a plain name and a nested path
+both work. The converted values are discarded — this validates a payload, it
+does not build one.
+
+## Timestamps with no time zone
+
+`DateTime.parse` reads `'2026-08-23T09:15:00'` — no `Z`, no offset — in the
+**machine's** zone, so the same payload becomes a different instant on a laptop
+in Tehran and a server in UTC, with nothing thrown to say so. A bare
+`'2026-08-23'` is the same problem.
+
+`missingZone` says what that text is allowed to mean. Only the zone-less case
+is affected; a timestamp carrying `Z` or an offset is read as it always was.
+
+```dart
+json.asDateTime('updateTime', missingZone: MissingZone.utc);
+// the API means UTC and just omits the Z
+
+json.asDateTime('updateTime', missingZone: MissingZone.reject);
+// FormatException: Field "updateTime"="2026-08-23T09:15:00" names no time
+// zone, so the instant it means depends on where this code runs.
+```
+
+The default is `MissingZone.local`, which is what Dart already does — the
+ambiguity is the API's, and silently changing which instant an existing caller
+gets would be a worse failure than the one it fixes.
+
 ## Two heuristics worth knowing
 
 **`asDateTime` guesses the epoch unit.** A `num` of 1e12 or more is read as
@@ -243,4 +310,4 @@ Reach for `asStrictString` where that drift is worth hearing about, or
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+AGPL-3.0-only — see [LICENSE](LICENSE).

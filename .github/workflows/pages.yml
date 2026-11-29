@@ -1,0 +1,61 @@
+# Publishes the browser example to https://ctrlaltdevelop.github.io/safe_json_cast/
+# when a pull request is merged into main.
+# Repo Settings → Pages → Source must be "GitHub Actions".
+#
+# Inline rather than a ci-workflows job: this is a pure Dart package, and the
+# shared flutter-web-pages.yml builds a Flutter app. Worth lifting into
+# ci-workflows as dart-web-pages.yml once a second package needs it.
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build for the web
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - run: dart pub get
+
+      # The page loads main.dart.js from its own directory, so the site works
+      # under /safe_json_cast/ with no base href to keep in step.
+      - name: Build
+        run: |
+          mkdir -p site
+          cp example/web/index.html site/
+          dart compile js example/web/main.dart -o site/main.dart.js -O2
+          rm -f site/main.dart.js.deps site/main.dart.js.map
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

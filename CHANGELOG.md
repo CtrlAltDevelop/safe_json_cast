@@ -1,3 +1,42 @@
+## 1.4.0
+
+- **Relicensed from MIT to AGPL-3.0-only.** Code that depends on 1.3.0 or
+  earlier under MIT is unaffected; upgrading to 1.4.0 means taking the AGPL
+  terms.
+- **New: `collectErrors`.** Applies a map of field (or path) to cast and
+  returns every `JsonCastException` instead of stopping at the first, so a bad
+  payload is reported in one pass rather than one round trip per broken field.
+- **New: `rejectUnknownKeys`.** Throws when a decoded object carries a key
+  outside an allowed set, naming all of them. A field the server renames
+  otherwise reads as `null` and the payload looks merely incomplete.
+- **New: `MissingZone`, for an ISO 8601 timestamp that names no zone.**
+  `DateTime.parse` reads `'2026-08-23T09:15:00'` in the machine's zone, so the
+  same payload means a different instant on a laptop in Tehran and a server in
+  UTC. `asDateTime` and `asNullableDateTime` now take `missingZone`:
+  `MissingZone.utc` reads the wall clock as UTC, `MissingZone.reject` refuses
+  it naming the field, and the default `MissingZone.local` keeps the previous
+  behaviour, so nothing changes under an existing caller. A timestamp that
+  does carry `Z` or an offset is untouched.
+- **New: the `asNullable…` twins of the collection shorthands** —
+  `asNullableStringList`, `asNullableIntList`, `asNullableDoubleList`,
+  `asNullableMapList` and `asNullableStringSet`.
+- **New: the `JsonCast<T>` typedef** for the shape every cast here has, so one
+  can be passed to `castAt` or `collectErrors` without respelling it.
+- **New: a browser example.** `example/web` compiles the example's `Ticker`
+  model to JavaScript against an editable payload, published to
+  [ctrlaltdevelop.github.io/safe_json_cast](https://ctrlaltdevelop.github.io/safe_json_cast/)
+  by a new Pages workflow. `web` is a dev dependency only; the package itself
+  still has none.
+- Path walking is six to nine times faster. `castAt`, `valueAt` and `hasPath`
+  parse each distinct path string once and reuse the segments rather than
+  splitting and regex-matching on every call, and no longer build the
+  walked-so-far path string at every step — only a failure pays for that. The
+  segment cache is capped at 512 paths and cleared wholesale past that, which
+  costs nothing for the string literals real call sites use.
+- Faster numeric strings. The comma-stripping pass is skipped when there is no
+  comma to strip, taking about 25% off `asDouble`, `asInt`, `asNum` and
+  `asBigInt` reading a plain numeric string.
+
 ## 1.3.0
 
 - **New: `asMatchingString`/`asNullableMatchingString`.** Casts a value to a
