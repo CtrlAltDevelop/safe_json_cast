@@ -1,3 +1,7 @@
+## 1.4.1
+
+- Licensed under BSD-3-Clause. Requires a newer Dart SDK; dependencies upgraded. No change to the public API.
+
 ## 1.4.0
 
 - **Relicensed from MIT to AGPL-3.0-only.** Code that depends on 1.3.0 or
