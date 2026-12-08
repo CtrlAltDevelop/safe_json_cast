@@ -4,7 +4,7 @@
 [![pub points](https://img.shields.io/pub/points/safe_json_cast)](https://pub.dev/packages/safe_json_cast/score)
 [![CI](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml)
 [![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdevelop.github.io/safe_json_cast/)
-[![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/blob/main/LICENSE)
+[![license: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/blob/main/LICENSE)
 [![Dart](https://img.shields.io/badge/Dart-%5E3.12-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/safe_json_cast)](https://github.com/CtrlAltDevelop/safe_json_cast/commits)
 
@@ -310,4 +310,4 @@ Reach for `asStrictString` where that drift is worth hearing about, or
 
 ## License
 
-AGPL-3.0-only — see [LICENSE](LICENSE).
+BSD-3-Clause — see [LICENSE](LICENSE).
