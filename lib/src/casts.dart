@@ -906,16 +906,24 @@ Set<T> asSet<T>(
   required T Function(Object? element, String field) element,
   bool allowDuplicates = true,
 }) {
-  final List<T> elements = asList<T>(value, field: field, element: element);
+  if (value is! List) {
+    throw JsonCastException.wrongType(
+      field: field,
+      value: value,
+      expectedType: 'a JSON array',
+    );
+  }
+  // One pass straight into the set: no intermediate list per call.
   final Set<T> unique = <T>{};
-  for (int index = 0; index < elements.length; index++) {
-    if (!unique.add(elements[index]) && !allowDuplicates) {
+  for (int index = 0; index < value.length; index++) {
+    final T converted = element(value[index], '$field[$index]');
+    if (!unique.add(converted) && !allowDuplicates) {
       throw JsonCastException(
         field: '$field[$index]',
-        value: elements[index],
+        value: converted,
         expectedType: 'a unique entry',
         message:
-            'Field "$field[$index]"="${elements[index]}" repeats an earlier '
+            'Field "$field[$index]"="$converted" repeats an earlier '
             'entry.',
       );
     }
@@ -1075,3 +1083,143 @@ Iterable<String> _pathSegments(String path) sync* {
 
 /// One bracketed array index in a path, compiled once rather than per call.
 final RegExp _indexSegment = RegExp(r'\[[^\]]*\]');
+
+final RegExp _isoDuration = RegExp(
+  r'^(-)?P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$',
+);
+
+/// Casts a raw JSON value to a [Duration] read as an ISO 8601 duration such as
+/// `PT1H30M` or `P1DT2.5S`.
+///
+/// A [Duration] passes through. Years and months are rejected because their
+/// length in time is not fixed.
+///
+/// Throws a [JsonCastException] naming [field] when [value] is not one.
+Duration asIsoDuration(Object? value, {required String field}) {
+  if (value is Duration) return value;
+  final RegExpMatch? m = value is String
+      ? _isoDuration.firstMatch(value)
+      : null;
+  final bool hasPart =
+      m != null && <int>[2, 3, 4, 5].any((int g) => m.group(g) != null);
+  // A bare "T" with no time part, as in "P1DT", is not valid either.
+  if (!hasPart || (value as String).endsWith('T')) {
+    throw JsonCastException.unparsable(
+      field: field,
+      value: value,
+      expectedType: 'ISO 8601 duration',
+    );
+  }
+  final double seconds = double.parse(m.group(5) ?? '0');
+  final Duration total = Duration(
+    days: int.parse(m.group(2) ?? '0'),
+    hours: int.parse(m.group(3) ?? '0'),
+    minutes: int.parse(m.group(4) ?? '0'),
+    microseconds: (seconds * 1000000).round(),
+  );
+  return m.group(1) == null ? total : -total;
+}
+
+/// Casts a raw JSON value to an ISO 8601 [Duration], mapping `null` to `null`.
+///
+/// See [asIsoDuration].
+Duration? asNullableIsoDuration(Object? value, {required String field}) {
+  if (value == null) return null;
+  return asIsoDuration(value, field: field);
+}
+
+/// Casts a raw JSON value to the entry of [values] at that index.
+///
+/// For APIs that send an enum as its ordinal. Accepts an integral `num` or an
+/// integer `String`.
+///
+/// Throws a [JsonCastException] naming [field] when no entry has that index.
+T asEnumByIndex<T extends Enum>(
+  Object? value, {
+  required String field,
+  required List<T> values,
+}) {
+  final int? index = value is int
+      ? value
+      : value is num
+      ? (value == value.truncate() ? value.toInt() : null)
+      : value is String
+      ? int.tryParse(value.trim())
+      : null;
+  if (index == null || index < 0 || index >= values.length) {
+    throw JsonCastException(
+      field: field,
+      value: value,
+      expectedType: 'an index 0..${values.length - 1}',
+      message:
+          'Field "$field"="$value" is not an index into [${values.map((T v) => v.name).join(', ')}].',
+    );
+  }
+  return values[index];
+}
+
+/// Casts a raw JSON value to an enum entry by index, mapping `null` to `null`.
+///
+/// See [asEnumByIndex].
+T? asNullableEnumByIndex<T extends Enum>(
+  Object? value, {
+  required String field,
+  required List<T> values,
+}) {
+  if (value == null) return null;
+  return asEnumByIndex<T>(value, field: field, values: values);
+}
+
+/// Casts a raw JSON value to a list of lists, converting each leaf with
+/// [element]. Failures name the full path, as in `grid[1][2]`.
+List<List<T>> asNestedList<T>(
+  Object? value, {
+  required String field,
+  required T Function(Object? element, String field) element,
+  bool growable = false,
+}) => asList<List<T>>(
+  value,
+  field: field,
+  growable: growable,
+  element: (Object? row, String rowField) =>
+      asList<T>(row, field: rowField, element: element, growable: growable),
+);
+
+/// Casts a raw JSON value to a list, dropping each element [element] rejects.
+///
+/// The lenient twin of [asList]: one bad entry does not sink the payload. Each
+/// dropped element is handed to [onSkip] so it need not vanish silently. A
+/// [value] that is not a list at all still throws.
+List<T> asLenientList<T>(
+  Object? value, {
+  required String field,
+  required T Function(Object? element, String field) element,
+  void Function(JsonCastException error)? onSkip,
+}) {
+  if (value is! List) {
+    throw JsonCastException.wrongType(
+      field: field,
+      value: value,
+      expectedType: 'a JSON array',
+    );
+  }
+  final List<T> out = <T>[];
+  for (int index = 0; index < value.length; index++) {
+    try {
+      out.add(element(value[index], '$field[$index]'));
+    } on JsonCastException catch (error) {
+      onSkip?.call(error);
+    }
+  }
+  return out;
+}
+
+/// Casts a raw JSON object to a `Map<String, String>`, rendering each value
+/// with [asString] semantics. A `null` value fails naming `field.key`.
+Map<String, String> asStringMap(Object? value, {required String field}) =>
+    asMapOf<String>(
+      value,
+      field: field,
+      entry: (Object? raw, String entryField) =>
+          asString(raw, field: entryField),
+    );

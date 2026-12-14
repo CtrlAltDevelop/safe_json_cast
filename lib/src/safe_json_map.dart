@@ -501,4 +501,36 @@ extension SafeJsonMap on Map<String, dynamic> {
           : 'Unexpected fields $named, expected one of $expected.',
     );
   }
+
+  /// Casts the value at [path], returning [fallback] when it is absent or
+  /// `null`.
+  ///
+  /// A value that is present but malformed still throws, so a default never
+  /// hides a contract break:
+  ///
+  /// ```dart
+  /// json.castOr('fee', asDouble, 0); // {} -> 0, {'fee': 'n/a'} -> throws
+  /// ```
+  T castOr<T>(String path, casts.JsonCast<T> cast, T fallback) {
+    final Object? raw = casts.valueAtPath(this, path);
+    return raw == null ? fallback : cast(raw, field: path);
+  }
+
+  /// Casts the value at [path], returning [fallback] on any failure.
+  ///
+  /// The lenient mode: absent, `null`, malformed and unwalkable paths all
+  /// yield [fallback]. Pass [onError] to observe what was swallowed.
+  T castLenient<T>(
+    String path,
+    casts.JsonCast<T> cast,
+    T fallback, {
+    void Function(JsonCastException error)? onError,
+  }) {
+    try {
+      return cast(casts.valueAtPath(this, path), field: path);
+    } on JsonCastException catch (error) {
+      onError?.call(error);
+      return fallback;
+    }
+  }
 }
