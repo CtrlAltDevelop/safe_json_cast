@@ -16,6 +16,7 @@ library;
 
 export 'src/base64_bytes.dart';
 export 'src/casts.dart';
+export 'src/collect_list_errors.dart';
 export 'src/epoch_date_time.dart';
 export 'src/exception.dart';
 export 'src/localized_num.dart';
