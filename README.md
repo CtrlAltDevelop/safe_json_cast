@@ -1,5 +1,8 @@
 # safe_json_cast
 
+**▶ [Live demo](https://ctrlaltdevelop.github.io/safe_json_cast/)** — runs the [example model](example/safe_json_cast_example.dart)
+against a payload you can edit. Break a field and the message follows it.
+
 [![pub package](https://img.shields.io/pub/v/safe_json_cast.svg)](https://pub.dev/packages/safe_json_cast)
 [![pub points](https://img.shields.io/pub/points/safe_json_cast)](https://pub.dev/packages/safe_json_cast/score)
 [![CI](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml)
@@ -42,12 +45,6 @@ FormatException: Field "lastPrice"="n/a" cannot be parsed as double.
 
 That message names the contract that broke, which is usually enough to file the
 bug against the right side of it.
-
-## Try it
-
-[ctrlaltdevelop.github.io/safe_json_cast](https://ctrlaltdevelop.github.io/safe_json_cast/)
-runs the [example model](example/safe_json_cast_example.dart) in the browser
-against a payload you can edit. Break a field and the message follows it.
 
 ## Install
 
