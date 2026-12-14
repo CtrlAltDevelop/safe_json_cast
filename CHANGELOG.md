@@ -1,3 +1,30 @@
+## 1.5.0
+
+- **New: `castOr`.** Returns a fallback when the value at a path is absent or
+  `null`, and still throws when it is present but malformed.
+- **New: `castLenient`.** Returns a fallback on any failure, with an optional
+  `onError` to observe what was swallowed.
+- **New: `asIsoDuration`** (and `asNullableIsoDuration`) for ISO 8601 durations
+  such as `PT1H30M`.
+- **New: `asEnumByIndex`** (and nullable twin) for enums sent as ordinals.
+- **New: `asNestedList`**, a list of lists with full-path errors (`grid[1][2]`).
+- **New: `asLenientList`**, which drops elements that fail to cast and reports
+  each through `onSkip`.
+- **New: `asStringMap`** for `Map<String, String>` objects.
+- Perf: `asSet` converts in a single pass without an intermediate list.
+- **New: `asLocalizedNum`** (and nullable twin) with explicit group and decimal
+  separators, for `'1.234.567,89'`, `"1'234.5"` or `'1 234'`. `asDouble`
+  already strips commas; this covers every other convention.
+- **New: `asBase64Bytes`** (and nullable twin) returning `Uint8List`. Accepts
+  standard and URL-safe alphabets, optional padding and whitespace.
+- **New: `asEpochDateTime`** (and nullable twin). Strict epoch seconds or
+  milliseconds from a number or numeric string; never parses ISO text.
+- **New: composable validators** `required`, `inRange`, `matchesPattern`,
+  `allValid`, and `asValidated` to cast then validate, naming the field.
+- **New: `collectListErrors`**, which casts every list element and returns a
+  `ListCastReport` of all values and all failures with `field[index]` paths.
+- Lowers the Dart SDK floor to 3.12.
+
 ## 1.4.1
 
 - Licensed under BSD-3-Clause. Requires a newer Dart SDK; dependencies upgraded. No change to the public API.

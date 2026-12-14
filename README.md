@@ -1,5 +1,8 @@
 # safe_json_cast
 
+**▶ [Live demo](https://ctrlaltdevelop.github.io/safe_json_cast/)** — runs the [example model](example/safe_json_cast_example.dart)
+against a payload you can edit. Break a field and the message follows it.
+
 [![pub package](https://img.shields.io/pub/v/safe_json_cast.svg)](https://pub.dev/packages/safe_json_cast)
 [![pub points](https://img.shields.io/pub/points/safe_json_cast)](https://pub.dev/packages/safe_json_cast/score)
 [![CI](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml)
@@ -43,17 +46,11 @@ FormatException: Field "lastPrice"="n/a" cannot be parsed as double.
 That message names the contract that broke, which is usually enough to file the
 bug against the right side of it.
 
-## Try it
-
-[ctrlaltdevelop.github.io/safe_json_cast](https://ctrlaltdevelop.github.io/safe_json_cast/)
-runs the [example model](example/safe_json_cast_example.dart) in the browser
-against a payload you can edit. Break a field and the message follows it.
-
 ## Install
 
 ```yaml
 dependencies:
-  safe_json_cast: ">=1.4.0 <2.0.0"
+  safe_json_cast: ">=1.5.0 <2.0.0"
 ```
 
 Requires Dart 3.12.0 or newer — Flutter 3.44.0 or newer, if you are on
@@ -215,6 +212,21 @@ path-shaped `hasKey`.
 Prefer unpacking object by object when you are reading many fields out of the
 same node; `castAt` is for the one leaf buried in an envelope.
 
+## Defaults and lenient mode
+
+`castOr` supplies a default only when the field is absent or `null`; a present
+but malformed value still throws. `castLenient` falls back on any failure and
+can report it:
+
+```dart
+json.castOr('fee', asDouble, 0);
+json.castLenient('fee', asDouble, 0, onError: log.warn);
+asLenientList(json['ids'], field: 'ids', element: (r, f) => asInt(r, field: f));
+```
+
+Also new in 1.5: `asIsoDuration` (`PT1H30M`), `asEnumByIndex`,
+`asNestedList` (`grid[1][2]` in errors) and `asStringMap`.
+
 ## Non-finite and out-of-range values
 
 `NaN`, `Infinity` and their string spellings (`'NaN'`, `'1e999'`) parse cleanly
@@ -267,6 +279,26 @@ if (errors.isNotEmpty) {
 Each key is read the way `castAt` reads one, so a plain name and a nested path
 both work. The converted values are discarded — this validates a payload, it
 does not build one.
+
+## More casts (1.6)
+
+```dart
+asLocalizedNum('1.234,56', field: 'p', groupSeparator: '.', decimalSeparator: ',');
+asBase64Bytes('aGVsbG8=', field: 'blob');          // Uint8List
+asEpochDateTime('1700000000', field: 'at');        // seconds or millis, UTC
+
+asValidated('USD',
+    field: 'ccy',
+    cast: asString,
+    validators: [required(), matchesPattern(RegExp(r'^[A-Z]{3}$'))]);
+asValidated(5, field: 'qty', cast: asInt, validators: [inRange(1, 10)]);
+
+final report = collectListErrors(json['trades'], field: 'trades', element: asInt);
+report.errors.map((e) => e.field); // trades[1], trades[3]
+```
+
+`asEpochDateTime` rejects ISO text, unlike `asDateTime`. `collectListErrors`
+is the list counterpart of `collectErrors`: it keeps going after a bad element.
 
 ## Timestamps with no time zone
 
