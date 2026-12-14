@@ -14,6 +14,7 @@
 /// ```
 library;
 
+export 'src/base64_bytes.dart';
 export 'src/casts.dart';
 export 'src/exception.dart';
 export 'src/localized_num.dart';
