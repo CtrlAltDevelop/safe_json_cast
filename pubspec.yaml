@@ -2,7 +2,7 @@ name: safe_json_cast
 description: >-
   Typed casts for decoded JSON that fail loudly and name the field, so a
   malformed payload surfaces at the parse site instead of deep in the UI.
-version: 1.4.1
+version: 1.5.0
 homepage: https://ctrlaltdevelop.github.io/safe_json_cast/
 repository: https://github.com/CtrlAltDevelop/safe_json_cast
 documentation: https://pub.dev/documentation/safe_json_cast/latest/

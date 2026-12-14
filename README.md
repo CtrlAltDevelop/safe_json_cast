@@ -50,7 +50,7 @@ bug against the right side of it.
 
 ```yaml
 dependencies:
-  safe_json_cast: ">=1.4.0 <2.0.0"
+  safe_json_cast: ">=1.5.0 <2.0.0"
 ```
 
 Requires Dart 3.12.0 or newer — Flutter 3.44.0 or newer, if you are on
@@ -211,6 +211,21 @@ path-shaped `hasKey`.
 
 Prefer unpacking object by object when you are reading many fields out of the
 same node; `castAt` is for the one leaf buried in an envelope.
+
+## Defaults and lenient mode
+
+`castOr` supplies a default only when the field is absent or `null`; a present
+but malformed value still throws. `castLenient` falls back on any failure and
+can report it:
+
+```dart
+json.castOr('fee', asDouble, 0);
+json.castLenient('fee', asDouble, 0, onError: log.warn);
+asLenientList(json['ids'], field: 'ids', element: (r, f) => asInt(r, field: f));
+```
+
+Also new in 1.5: `asIsoDuration` (`PT1H30M`), `asEnumByIndex`,
+`asNestedList` (`grid[1][2]` in errors) and `asStringMap`.
 
 ## Non-finite and out-of-range values
 

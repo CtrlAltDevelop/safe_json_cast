@@ -1,3 +1,18 @@
+## 1.5.0
+
+- **New: `castOr`.** Returns a fallback when the value at a path is absent or
+  `null`, and still throws when it is present but malformed.
+- **New: `castLenient`.** Returns a fallback on any failure, with an optional
+  `onError` to observe what was swallowed.
+- **New: `asIsoDuration`** (and `asNullableIsoDuration`) for ISO 8601 durations
+  such as `PT1H30M`.
+- **New: `asEnumByIndex`** (and nullable twin) for enums sent as ordinals.
+- **New: `asNestedList`**, a list of lists with full-path errors (`grid[1][2]`).
+- **New: `asLenientList`**, which drops elements that fail to cast and reports
+  each through `onSkip`.
+- **New: `asStringMap`** for `Map<String, String>` objects.
+- Perf: `asSet` converts in a single pass without an intermediate list.
+
 ## 1.4.1
 
 - Licensed under BSD-3-Clause. Requires a newer Dart SDK; dependencies upgraded. No change to the public API.
