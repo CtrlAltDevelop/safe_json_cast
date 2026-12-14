@@ -280,6 +280,26 @@ Each key is read the way `castAt` reads one, so a plain name and a nested path
 both work. The converted values are discarded — this validates a payload, it
 does not build one.
 
+## More casts (1.6)
+
+```dart
+asLocalizedNum('1.234,56', field: 'p', groupSeparator: '.', decimalSeparator: ',');
+asBase64Bytes('aGVsbG8=', field: 'blob');          // Uint8List
+asEpochDateTime('1700000000', field: 'at');        // seconds or millis, UTC
+
+asValidated('USD',
+    field: 'ccy',
+    cast: asString,
+    validators: [required(), matchesPattern(RegExp(r'^[A-Z]{3}$'))]);
+asValidated(5, field: 'qty', cast: asInt, validators: [inRange(1, 10)]);
+
+final report = collectListErrors(json['trades'], field: 'trades', element: asInt);
+report.errors.map((e) => e.field); // trades[1], trades[3]
+```
+
+`asEpochDateTime` rejects ISO text, unlike `asDateTime`. `collectListErrors`
+is the list counterpart of `collectErrors`: it keeps going after a bad element.
+
 ## Timestamps with no time zone
 
 `DateTime.parse` reads `'2026-08-23T09:15:00'` — no `Z`, no offset — in the
