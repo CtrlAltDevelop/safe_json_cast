@@ -20,10 +20,7 @@ void main() {
     });
 
     test('accepts space, underscore and apostrophe grouping', () {
-      expect(
-        asLocalizedNum('1 234', field: 'n', groupSeparator: ' '),
-        1234,
-      );
+      expect(asLocalizedNum('1 234', field: 'n', groupSeparator: ' '), 1234);
       expect(
         asLocalizedNum("1'234.5", field: 'n', groupSeparator: "'"),
         1234.5,
