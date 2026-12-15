@@ -1,12 +1,12 @@
 # safe_json_cast
 
-**▶ [Live demo](https://ctrlaltdevelop.github.io/safe_json_cast/)** — runs the [example model](example/safe_json_cast_example.dart)
+**▶ [Live demo](https://ctrlaltdev.me/safe_json_cast/)** — runs the [example model](example/safe_json_cast_example.dart)
 against a payload you can edit. Break a field and the message follows it.
 
 [![pub package](https://img.shields.io/pub/v/safe_json_cast.svg)](https://pub.dev/packages/safe_json_cast)
 [![pub points](https://img.shields.io/pub/points/safe_json_cast)](https://pub.dev/packages/safe_json_cast/score)
 [![CI](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml)
-[![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdevelop.github.io/safe_json_cast/)
+[![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdev.me/safe_json_cast/)
 [![license: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/blob/main/LICENSE)
 [![Dart](https://img.shields.io/badge/Dart-%5E3.12-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/safe_json_cast)](https://github.com/CtrlAltDevelop/safe_json_cast/commits)
