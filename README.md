@@ -15,7 +15,7 @@ against a payload you can edit. Break a field and the message follows it.
 [![CI](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml?query=branch%3Amain)
 [![license: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/blob/main/LICENSE)
 [![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdev.me/safe_json_cast/)
-[![Dart](https://img.shields.io/badge/Dart-%5E3.12-0175C2?logo=dart&logoColor=white)](https://dart.dev)
+[![Dart](https://img.shields.io/badge/Dart-%5E3.4-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/safe_json_cast/main)](https://github.com/CtrlAltDevelop/safe_json_cast/commits/main)
 
 Typed casts for decoded JSON that **fail loudly and name the field**, so a
@@ -60,7 +60,7 @@ dependencies:
   safe_json_cast: ">=1.6.0 <2.0.0"
 ```
 
-Requires Dart 3.12.0 or newer — Flutter 3.44.0 or newer, if you are on
+Requires Dart 3.4.0 or newer — Flutter 3.22.0 or newer, if you are on
 Flutter. There is no `flutter` constraint in `pubspec.yaml`, so the package
 still resolves in server and CLI projects with no Flutter SDK installed.
 
