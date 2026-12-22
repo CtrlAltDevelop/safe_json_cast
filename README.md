@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://ctrlaltdev.me/safe_json_cast/">
-    <img src="https://img.shields.io/badge/%E2%96%B6_Try_the_live_demo-02569B?style=for-the-badge" alt="Try the live demo" height="40">
+    <img src="https://img.shields.io/badge/%E2%96%B6_LIVE_DEMO-Try_it_in_your_browser-0175C2?style=for-the-badge&logo=dart&logoColor=white&labelColor=0F172A" alt="Live demo: try it in your browser" height="44">
   </a>
 </p>
 
