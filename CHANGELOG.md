@@ -1,9 +1,6 @@
-## Unreleased
-
-- Lowered the minimum Dart SDK from 3.12 to 3.4.
-
 ## 1.6.0
 
+- Lowered the minimum Dart SDK from 3.12 to 3.4.
 - **New: `asUnion`** (and nullable twin), picking a variant by a discriminator
   key.
 - **New: `castEach`** for wildcard paths such as `data.orders[*].price`.
