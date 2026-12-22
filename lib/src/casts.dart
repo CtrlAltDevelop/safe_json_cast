@@ -1,3 +1,4 @@
+import 'calendar.dart';
 import 'exception.dart';
 
 /// The shape every cast in this package has: a raw JSON value in, a [T] out,
@@ -60,6 +61,39 @@ bool _hasZone(String text) {
   final int separator = text.indexOf(_timeSeparator);
   return separator != -1 && _zoneSuffix.hasMatch(text.substring(separator));
 }
+
+/// The date and clock fields of the strings [DateTime.parse] accepts.
+final RegExp _dateFields = RegExp(
+  r'^([+-]?\d{4,6})-?(\d\d)-?(\d\d)'
+  r'(?:[ T](\d\d)(?::?(\d\d)(?::?(\d\d)(?:[.,](\d+))?)?)?)?',
+);
+
+final RegExp _nonZeroDigit = RegExp('[1-9]');
+
+/// Whether every field of [text] is in range. [DateTime.parse] rolls an
+/// impossible one over, turning February 30 into March 2.
+bool _fieldsInRange(String text) {
+  final RegExpMatch? m = _dateFields.firstMatch(text);
+  if (m == null) return true;
+  int part(int group) => int.parse(m.group(group) ?? '0');
+  final int hour = part(4);
+  final int minute = part(5);
+  final int second = part(6);
+  // ISO 8601 allows 24:00:00 as the end of a day, and 60 for a leap second.
+  final bool endOfDay = hour == 24 &&
+      minute == 0 &&
+      second == 0 &&
+      !(m.group(7)?.contains(_nonZeroDigit) ?? false);
+  return isRealDate(part(1), part(2), part(3)) &&
+      (hour < 24 || endOfDay) &&
+      minute < 60 &&
+      second <= 60;
+}
+
+/// Whether [value] truncates to an [int] without being clamped. 2^63 is written
+/// as a double so the bound also compiles to JavaScript.
+bool _fitsInt(num value) =>
+    value >= -9223372036854775808.0 && value < 9223372036854775808.0;
 
 /// Rejects [converted] when it falls outside an inclusive bound the caller
 /// asked for, quoting the [raw] value the field arrived as.
@@ -220,7 +254,8 @@ double? asNullableDouble(
 /// A string of plain digits is read as an integer directly, so a long id keeps
 /// every digit rather than being rounded through a [double].
 ///
-/// `NaN` and the infinities are rejected, as they are by [asDouble].
+/// `NaN` and the infinities are rejected, as they are by [asDouble], and so is
+/// a number outside the 64-bit range rather than being clamped to it.
 ///
 /// Pass [min] or [max] to reject a value that converts cleanly but cannot be
 /// right — a negative quantity, a percentage above 100 — at the parse site
@@ -231,7 +266,7 @@ double? asNullableDouble(
 /// cannot be parsed.
 int asInt(Object? value, {required String field, num? min, num? max}) {
   if (value is int) return _checkRange(value, field, value, 'int', min, max);
-  if (value is num && value.isFinite) {
+  if (value is num && _fitsInt(value)) {
     return _checkRange(value.toInt(), field, value, 'int', min, max);
   }
   if (value is String) {
@@ -241,7 +276,7 @@ int asInt(Object? value, {required String field, num? min, num? max}) {
       return _checkRange(exact, field, value, 'int', min, max);
     }
     final double? parsed = _parseFinite(text);
-    if (parsed != null) {
+    if (parsed != null && _fitsInt(parsed)) {
       return _checkRange(parsed.toInt(), field, value, 'int', min, max);
     }
   }
@@ -315,6 +350,9 @@ bool? asNullableBool(Object? value, {required String field}) {
 /// before 2001-09-09 as seconds. If your API's unit is known, prefer
 /// [asInt] and construct the [DateTime] yourself.
 ///
+/// Text naming a date or time that does not exist, such as `'2026-02-30'` or
+/// an hour of 25, is rejected rather than rolled over.
+///
 /// A number that is not finite, or that lands outside the 100,000,000 days
 /// either side of the epoch a [DateTime] can hold, is rejected with the same
 /// exception rather than the [RangeError] the constructor would raise.
@@ -331,21 +369,16 @@ DateTime asDateTime(
   if (value is String) {
     final String text = value.trim();
     final DateTime? parsed = DateTime.tryParse(text);
-    if (parsed != null) {
+    if (parsed != null && _fieldsInRange(text)) {
       if (_hasZone(text)) return parsed;
       switch (missingZone) {
         case MissingZone.local:
           return parsed;
         case MissingZone.utc:
-          return DateTime.utc(
-            parsed.year,
-            parsed.month,
-            parsed.day,
-            parsed.hour,
-            parsed.minute,
-            parsed.second,
-            parsed.millisecond,
-            parsed.microsecond,
+          // Parsed again as UTC: converting the local result would keep the
+          // hour a DST gap had already shifted.
+          return DateTime.parse(
+            text.contains(_timeSeparator) ? '${text}Z' : '${text}T00Z',
           );
         case MissingZone.reject:
           throw JsonCastException(
@@ -359,12 +392,12 @@ DateTime asDateTime(
       }
     }
   }
-  if (value is num && value.isFinite) {
+  if (value is num && _fitsInt(value)) {
     final int epoch = value.toInt();
     final EpochUnit resolved = unit == EpochUnit.guess
         ? (epoch.abs() >= 1000000000000
-              ? EpochUnit.milliseconds
-              : EpochUnit.seconds)
+            ? EpochUnit.milliseconds
+            : EpochUnit.seconds)
         : unit;
     switch (resolved) {
       case EpochUnit.seconds when epoch.abs() <= _maxEpochSeconds:
@@ -614,7 +647,12 @@ T asEnum<T extends Enum>(
     if (entry.key.toLowerCase() == name) return entry.value;
   }
   for (final T candidate in values) {
-    if (candidate.name.toLowerCase() == name) return candidate;
+    // Enum names are ASCII, so lowercasing keeps the length: compare that
+    // first and only the likely match pays for a new string.
+    if (candidate.name.length == name.length &&
+        candidate.name.toLowerCase() == name) {
+      return candidate;
+    }
   }
   final String accepted = <String>[
     ...wireNames.keys,
@@ -856,8 +894,8 @@ Duration asDuration(
   final num? amount = value is num
       ? value
       : value is String
-      ? num.tryParse(_normalizeNumber(value))
-      : null;
+          ? num.tryParse(_normalizeNumber(value))
+          : null;
   if (amount != null && amount.isFinite) {
     final double micros = switch (unit) {
       DurationUnit.microseconds => amount.toDouble(),
@@ -922,8 +960,7 @@ Set<T> asSet<T>(
         field: '$field[$index]',
         value: converted,
         expectedType: 'a unique entry',
-        message:
-            'Field "$field[$index]"="$converted" repeats an earlier '
+        message: 'Field "$field[$index]"="$converted" repeats an earlier '
             'entry.',
       );
     }
@@ -961,11 +998,58 @@ Set<T>? asNullableSet<T>(
 /// A segment that is *present but unwalkable* is a different matter: reading
 /// `'user.name'` when `user` is a string means the payload is not shaped the
 /// way the caller thinks, and that throws a [JsonCastException] naming the
-/// part of the path that was consumed before the shape gave out.
+/// part of the path that was consumed before the shape gave out. So does a
+/// bracket that is not closed, or that has text after it.
 ///
 /// Prefer [SafeJsonMap.castAt], which pairs this with a cast and reports the
 /// whole path as the field name.
 Object? valueAtPath(Object? root, String path) => _walkPath(root, path).value;
+
+/// Applies [cast] to every value a wildcard [path] matches in [root].
+///
+/// `[*]` stands for every entry of an array, and may appear more than once;
+/// the results come back flattened, in order. A failure names the concrete
+/// path, as in `data.orders[3].price`:
+///
+/// ```dart
+/// castEach(json, 'data.orders[*].price', asDouble); // List<double>
+/// ```
+///
+/// An absent value after the last `[*]` reaches [cast] as `null`, as in
+/// [valueAtPath]. A missing or non-array value where `[*]` expects an array
+/// throws a [JsonCastException].
+List<T> castEach<T>(Object? root, String path, JsonCast<T> cast) {
+  final List<String> segments = _cachedSegments(path);
+  final List<T> out = <T>[];
+  void walk(Object? current, int i, String at) {
+    if (i == segments.length) {
+      out.add(cast(current, field: at));
+      return;
+    }
+    final String segment = segments[i];
+    if (segment == '[*]') {
+      if (current is! List) {
+        throw JsonCastException.wrongType(
+          field: at,
+          value: current,
+          expectedType: 'a JSON array',
+        );
+      }
+      for (int k = 0; k < current.length; k++) {
+        walk(current[k], i + 1, '$at[$k]');
+      }
+      return;
+    }
+    walk(
+      current == null ? null : _step(current, segments, i, path).value,
+      i + 1,
+      i == 0 || segment.startsWith('[') ? '$at$segment' : '$at.$segment',
+    );
+  }
+
+  walk(root, 0, '');
+  return out;
+}
 
 /// What [_walkPath] found: the value a path landed on, and whether its final
 /// step was there at all.
@@ -992,45 +1076,48 @@ _PathResult _walkPath(Object? root, String path) {
   final List<String> segments = _cachedSegments(path);
 
   for (int i = 0; i < segments.length; i++) {
-    final String segment = segments[i];
-    final bool isIndex = segment.startsWith('[');
-
     if (!present || (current == null && i > 0)) {
       return const _PathResult(null, false);
     }
-
-    if (isIndex) {
-      final int? index = int.tryParse(segment.substring(1, segment.length - 1));
-      if (index == null) {
-        throw JsonCastException(
-          field: _joinSegments(segments, i + 1),
-          value: segment,
-          expectedType: 'an array index',
-          message: 'Path segment "$segment" of "$path" is not an array index.',
-        );
-      }
-      if (current is! List) {
-        throw JsonCastException.wrongType(
-          field: _joinSegments(segments, i),
-          value: current,
-          expectedType: 'a JSON array',
-        );
-      }
-      present = index >= 0 && index < current.length;
-      current = present ? current[index] : null;
-    } else {
-      if (current is! Map) {
-        throw JsonCastException.wrongType(
-          field: _joinSegments(segments, i),
-          value: current,
-          expectedType: 'a JSON object',
-        );
-      }
-      present = current.containsKey(segment);
-      current = current[segment];
-    }
+    final _PathResult step = _step(current, segments, i, path);
+    current = step.value;
+    present = step.present;
   }
   return _PathResult(current, present);
+}
+
+/// Takes the `i`th step of [path] from [current], which must be the right shape
+/// for it.
+_PathResult _step(Object? current, List<String> segments, int i, String path) {
+  final String segment = segments[i];
+  if (segment.startsWith('[')) {
+    final int? index = int.tryParse(segment.substring(1, segment.length - 1));
+    if (index == null) {
+      throw JsonCastException(
+        field: _joinSegments(segments, i + 1),
+        value: segment,
+        expectedType: 'an array index',
+        message: 'Path segment "$segment" of "$path" is not an array index.',
+      );
+    }
+    if (current is! List) {
+      throw JsonCastException.wrongType(
+        field: _joinSegments(segments, i),
+        value: current,
+        expectedType: 'a JSON array',
+      );
+    }
+    final bool present = index >= 0 && index < current.length;
+    return _PathResult(present ? current[index] : null, present);
+  }
+  if (current is! Map) {
+    throw JsonCastException.wrongType(
+      field: _joinSegments(segments, i),
+      value: current,
+      expectedType: 'a JSON object',
+    );
+  }
+  return _PathResult(current[segment], current.containsKey(segment));
 }
 
 /// Rebuilds the first [count] path [segments] into the dotted-and-bracketed
@@ -1075,8 +1162,19 @@ Iterable<String> _pathSegments(String path) sync* {
       continue;
     }
     if (bracket > 0) yield part.substring(0, bracket);
-    for (final RegExpMatch match in _indexSegment.allMatches(part, bracket)) {
+    int end = bracket;
+    while (end < part.length) {
+      final Match? match = _indexSegment.matchAsPrefix(part, end);
+      if (match == null) {
+        throw JsonCastException(
+          field: path,
+          value: part,
+          expectedType: 'an array index',
+          message: 'Path "$path" has a malformed bracket in "$part".',
+        );
+      }
       yield match.group(0)!;
+      end = match.end;
     }
   }
 }
@@ -1092,14 +1190,14 @@ final RegExp _isoDuration = RegExp(
 /// `PT1H30M` or `P1DT2.5S`.
 ///
 /// A [Duration] passes through. Years and months are rejected because their
-/// length in time is not fixed.
+/// length in time is not fixed, and anything past 2^53 microseconds is rejected
+/// as it is by [asDuration].
 ///
 /// Throws a [JsonCastException] naming [field] when [value] is not one.
 Duration asIsoDuration(Object? value, {required String field}) {
   if (value is Duration) return value;
-  final RegExpMatch? m = value is String
-      ? _isoDuration.firstMatch(value)
-      : null;
+  final RegExpMatch? m =
+      value is String ? _isoDuration.firstMatch(value) : null;
   final bool hasPart =
       m != null && <int>[2, 3, 4, 5].any((int g) => m.group(g) != null);
   // A bare "T" with no time part, as in "P1DT", is not valid either.
@@ -1110,13 +1208,20 @@ Duration asIsoDuration(Object? value, {required String field}) {
       expectedType: 'ISO 8601 duration',
     );
   }
-  final double seconds = double.parse(m.group(5) ?? '0');
-  final Duration total = Duration(
-    days: int.parse(m.group(2) ?? '0'),
-    hours: int.parse(m.group(3) ?? '0'),
-    minutes: int.parse(m.group(4) ?? '0'),
-    microseconds: (seconds * 1000000).round(),
-  );
+  // Summed as doubles: an int would wrap, or fail to parse, on a huge part.
+  double part(int group) => double.parse(m.group(group) ?? '0');
+  final double micros = part(2) * Duration.microsecondsPerDay +
+      part(3) * Duration.microsecondsPerHour +
+      part(4) * Duration.microsecondsPerMinute +
+      (part(5) * Duration.microsecondsPerSecond).roundToDouble();
+  if (micros > _maxDurationMicros) {
+    throw JsonCastException.unparsable(
+      field: field,
+      value: value,
+      expectedType: 'ISO 8601 duration',
+    );
+  }
+  final Duration total = Duration(microseconds: micros.toInt());
   return m.group(1) == null ? total : -total;
 }
 
@@ -1142,10 +1247,12 @@ T asEnumByIndex<T extends Enum>(
   final int? index = value is int
       ? value
       : value is num
-      ? (value == value.truncate() ? value.toInt() : null)
-      : value is String
-      ? int.tryParse(value.trim())
-      : null;
+          ? (value.isFinite && value == value.truncateToDouble()
+              ? value.toInt()
+              : null)
+          : value is String
+              ? int.tryParse(value.trim())
+              : null;
   if (index == null || index < 0 || index >= values.length) {
     throw JsonCastException(
       field: field,
@@ -1177,13 +1284,14 @@ List<List<T>> asNestedList<T>(
   required String field,
   required T Function(Object? element, String field) element,
   bool growable = false,
-}) => asList<List<T>>(
-  value,
-  field: field,
-  growable: growable,
-  element: (Object? row, String rowField) =>
-      asList<T>(row, field: rowField, element: element, growable: growable),
-);
+}) =>
+    asList<List<T>>(
+      value,
+      field: field,
+      growable: growable,
+      element: (Object? row, String rowField) =>
+          asList<T>(row, field: rowField, element: element, growable: growable),
+    );
 
 /// Casts a raw JSON value to a list, dropping each element [element] rejects.
 ///

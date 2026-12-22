@@ -3,12 +3,12 @@ import 'package:test/test.dart';
 
 /// Matches a [FormatException] whose message mentions [field].
 Matcher throwsFieldFormatException(String field) => throwsA(
-  isA<FormatException>().having(
-    (FormatException e) => e.message,
-    'message',
-    contains('"$field"'),
-  ),
-);
+      isA<FormatException>().having(
+        (FormatException e) => e.message,
+        'message',
+        contains('"$field"'),
+      ),
+    );
 
 void main() {
   group('asString', () {

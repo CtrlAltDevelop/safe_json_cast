@@ -1,5 +1,6 @@
 import 'casts.dart' as casts;
 import 'exception.dart';
+import 'more_casts.dart' as more;
 
 /// Reads typed values straight off a decoded JSON object.
 ///
@@ -90,12 +91,13 @@ extension SafeJsonMap on Map<String, dynamic> {
     String field, {
     casts.EpochUnit unit = casts.EpochUnit.guess,
     casts.MissingZone missingZone = casts.MissingZone.local,
-  }) => casts.asDateTime(
-    this[field],
-    field: field,
-    unit: unit,
-    missingZone: missingZone,
-  );
+  }) =>
+      casts.asDateTime(
+        this[field],
+        field: field,
+        unit: unit,
+        missingZone: missingZone,
+      );
 
   /// Reads [field] as a [DateTime], or `null` when absent or null.
   ///
@@ -104,12 +106,13 @@ extension SafeJsonMap on Map<String, dynamic> {
     String field, {
     casts.EpochUnit unit = casts.EpochUnit.guess,
     casts.MissingZone missingZone = casts.MissingZone.local,
-  }) => casts.asNullableDateTime(
-    this[field],
-    field: field,
-    unit: unit,
-    missingZone: missingZone,
-  );
+  }) =>
+      casts.asNullableDateTime(
+        this[field],
+        field: field,
+        unit: unit,
+        missingZone: missingZone,
+      );
 
   /// Reads [field] as a non-null nested JSON object. See [casts.asMap].
   Map<String, dynamic> asMap(String field) =>
@@ -136,12 +139,13 @@ extension SafeJsonMap on Map<String, dynamic> {
     String field, {
     required T Function(Object? element, String field) element,
     bool growable = false,
-  }) => casts.asList<T>(
-    this[field],
-    field: field,
-    element: element,
-    growable: growable,
-  );
+  }) =>
+      casts.asList<T>(
+        this[field],
+        field: field,
+        element: element,
+        growable: growable,
+      );
 
   /// Reads [field] as a [List], or `null` when absent or null.
   ///
@@ -150,12 +154,13 @@ extension SafeJsonMap on Map<String, dynamic> {
     String field, {
     required T Function(Object? element, String field) element,
     bool growable = false,
-  }) => casts.asNullableList<T>(
-    this[field],
-    field: field,
-    element: element,
-    growable: growable,
-  );
+  }) =>
+      casts.asNullableList<T>(
+        this[field],
+        field: field,
+        element: element,
+        growable: growable,
+      );
 
   /// Reads [field] as a non-null list of nested JSON objects.
   ///
@@ -166,10 +171,10 @@ extension SafeJsonMap on Map<String, dynamic> {
   /// json.asMapList('changeLogs').map(ChangeLog.fromJson).toList();
   /// ```
   List<Map<String, dynamic>> asMapList(String field) => asList(
-    field,
-    element: (Object? raw, String elementField) =>
-        casts.asMap(raw, field: elementField),
-  );
+        field,
+        element: (Object? raw, String elementField) =>
+            casts.asMap(raw, field: elementField),
+      );
 
   /// Reads [field] as a list of nested JSON objects, or `null` when absent or
   /// null.
@@ -182,10 +187,10 @@ extension SafeJsonMap on Map<String, dynamic> {
   ///
   /// A shorthand for [asList] with an [casts.asString] element cast.
   List<String> asStringList(String field) => asList(
-    field,
-    element: (Object? raw, String elementField) =>
-        casts.asString(raw, field: elementField),
-  );
+        field,
+        element: (Object? raw, String elementField) =>
+            casts.asString(raw, field: elementField),
+      );
 
   /// Reads [field] as a list of [String]s, or `null` when absent or null.
   ///
@@ -231,12 +236,13 @@ extension SafeJsonMap on Map<String, dynamic> {
     String field, {
     required List<T> values,
     Map<String, T> wireNames = const <String, Never>{},
-  }) => casts.asEnum<T>(
-    this[field],
-    field: field,
-    values: values,
-    wireNames: wireNames,
-  );
+  }) =>
+      casts.asEnum<T>(
+        this[field],
+        field: field,
+        values: values,
+        wireNames: wireNames,
+      );
 
   /// Reads [field] as one of the enum [values], or `null` when absent or null.
   ///
@@ -245,12 +251,13 @@ extension SafeJsonMap on Map<String, dynamic> {
     String field, {
     required List<T> values,
     Map<String, T> wireNames = const <String, Never>{},
-  }) => casts.asNullableEnum<T>(
-    this[field],
-    field: field,
-    values: values,
-    wireNames: wireNames,
-  );
+  }) =>
+      casts.asNullableEnum<T>(
+        this[field],
+        field: field,
+        values: values,
+        wireNames: wireNames,
+      );
 
   /// Reads [field] as a non-null map keyed by [String], converting each
   /// entry's value with [entry].
@@ -259,7 +266,8 @@ extension SafeJsonMap on Map<String, dynamic> {
   Map<String, T> asMapOf<T>(
     String field, {
     required T Function(Object? value, String field) entry,
-  }) => casts.asMapOf<T>(this[field], field: field, entry: entry);
+  }) =>
+      casts.asMapOf<T>(this[field], field: field, entry: entry);
 
   /// Reads [field] as a map keyed by [String], or `null` when absent or null.
   ///
@@ -267,16 +275,17 @@ extension SafeJsonMap on Map<String, dynamic> {
   Map<String, T>? asNullableMapOf<T>(
     String field, {
     required T Function(Object? value, String field) entry,
-  }) => casts.asNullableMapOf<T>(this[field], field: field, entry: entry);
+  }) =>
+      casts.asNullableMapOf<T>(this[field], field: field, entry: entry);
 
   /// Reads [field] as a non-null list of [int]s.
   ///
   /// A shorthand for [asList] with an [casts.asInt] element cast.
   List<int> asIntList(String field) => asList(
-    field,
-    element: (Object? raw, String elementField) =>
-        casts.asInt(raw, field: elementField),
-  );
+        field,
+        element: (Object? raw, String elementField) =>
+            casts.asInt(raw, field: elementField),
+      );
 
   /// Reads [field] as a list of [int]s, or `null` when absent or null.
   ///
@@ -288,10 +297,10 @@ extension SafeJsonMap on Map<String, dynamic> {
   ///
   /// A shorthand for [asList] with an [casts.asDouble] element cast.
   List<double> asDoubleList(String field) => asList(
-    field,
-    element: (Object? raw, String elementField) =>
-        casts.asDouble(raw, field: elementField),
-  );
+        field,
+        element: (Object? raw, String elementField) =>
+            casts.asDouble(raw, field: elementField),
+      );
 
   /// Reads [field] as a list of [double]s, or `null` when absent or null.
   ///
@@ -347,7 +356,8 @@ extension SafeJsonMap on Map<String, dynamic> {
   Duration asDuration(
     String field, {
     casts.DurationUnit unit = casts.DurationUnit.seconds,
-  }) => casts.asDuration(this[field], field: field, unit: unit);
+  }) =>
+      casts.asDuration(this[field], field: field, unit: unit);
 
   /// Reads [field] as a [Duration], or `null` when absent or null.
   ///
@@ -355,7 +365,8 @@ extension SafeJsonMap on Map<String, dynamic> {
   Duration? asNullableDuration(
     String field, {
     casts.DurationUnit unit = casts.DurationUnit.seconds,
-  }) => casts.asNullableDuration(this[field], field: field, unit: unit);
+  }) =>
+      casts.asNullableDuration(this[field], field: field, unit: unit);
 
   /// Reads [field] as a non-null [Set], converting each element with
   /// [element].
@@ -365,12 +376,13 @@ extension SafeJsonMap on Map<String, dynamic> {
     String field, {
     required T Function(Object? element, String field) element,
     bool allowDuplicates = true,
-  }) => casts.asSet<T>(
-    this[field],
-    field: field,
-    element: element,
-    allowDuplicates: allowDuplicates,
-  );
+  }) =>
+      casts.asSet<T>(
+        this[field],
+        field: field,
+        element: element,
+        allowDuplicates: allowDuplicates,
+      );
 
   /// Reads [field] as a [Set], or `null` when absent or null.
   ///
@@ -379,22 +391,23 @@ extension SafeJsonMap on Map<String, dynamic> {
     String field, {
     required T Function(Object? element, String field) element,
     bool allowDuplicates = true,
-  }) => casts.asNullableSet<T>(
-    this[field],
-    field: field,
-    element: element,
-    allowDuplicates: allowDuplicates,
-  );
+  }) =>
+      casts.asNullableSet<T>(
+        this[field],
+        field: field,
+        element: element,
+        allowDuplicates: allowDuplicates,
+      );
 
   /// Reads [field] as a non-null [Set] of [String]s.
   ///
   /// A shorthand for [asSet] with an [casts.asString] element cast.
   Set<String> asStringSet(String field, {bool allowDuplicates = true}) => asSet(
-    field,
-    element: (Object? raw, String elementField) =>
-        casts.asString(raw, field: elementField),
-    allowDuplicates: allowDuplicates,
-  );
+        field,
+        element: (Object? raw, String elementField) =>
+            casts.asString(raw, field: elementField),
+        allowDuplicates: allowDuplicates,
+      );
 
   /// Reads [field] as a [Set] of [String]s, or `null` when absent or null.
   ///
@@ -402,9 +415,10 @@ extension SafeJsonMap on Map<String, dynamic> {
   Set<String>? asNullableStringSet(
     String field, {
     bool allowDuplicates = true,
-  }) => this[field] == null
-      ? null
-      : asStringSet(field, allowDuplicates: allowDuplicates);
+  }) =>
+      this[field] == null
+          ? null
+          : asStringSet(field, allowDuplicates: allowDuplicates);
 
   /// Whether [path] resolves to anything, walking nested objects and arrays.
   ///
@@ -533,4 +547,111 @@ extension SafeJsonMap on Map<String, dynamic> {
       return fallback;
     }
   }
+
+  /// Applies [cast] to every value the wildcard [path] matches.
+  ///
+  /// See [casts.castEach].
+  List<T> castEach<T>(String path, casts.JsonCast<T> cast) =>
+      casts.castEach<T>(this, path, cast);
+
+  /// Casts the first of [paths] that has a non-null value, for a key that was
+  /// renamed or that differs between endpoints.
+  ///
+  /// ```dart
+  /// json.castFirstOf(['userId', 'user_id', 'user.id'], asString);
+  /// ```
+  ///
+  /// The failure names the path that was used. When none has a value, [cast]
+  /// receives `null` with every path as the field name, so an `asNullable…`
+  /// cast returns `null`. Throws an [ArgumentError] when [paths] is empty.
+  T castFirstOf<T>(List<String> paths, casts.JsonCast<T> cast) {
+    if (paths.isEmpty) {
+      throw ArgumentError.value(paths, 'paths', 'must not be empty');
+    }
+    for (final String path in paths) {
+      final Object? value = casts.valueAtPath(this, path);
+      if (value != null) return cast(value, field: path);
+    }
+    return cast(null, field: paths.join(' | '));
+  }
+
+  /// Reads [field] as the variant its [discriminator] names.
+  ///
+  /// See [more.asUnion].
+  T asUnion<T>(
+    String field, {
+    required Map<String, T Function(Map<String, dynamic> json, String field)>
+        variants,
+    String discriminator = 'type',
+  }) =>
+      more.asUnion<T>(
+        this[field],
+        field: field,
+        variants: variants,
+        discriminator: discriminator,
+      );
+
+  /// Reads [field] like [asUnion], or `null` when absent or null.
+  T? asNullableUnion<T>(
+    String field, {
+    required Map<String, T Function(Map<String, dynamic> json, String field)>
+        variants,
+    String discriminator = 'type',
+  }) =>
+      more.asNullableUnion<T>(
+        this[field],
+        field: field,
+        variants: variants,
+        discriminator: discriminator,
+      );
+
+  /// Reads [field] with [cast] and requires the result to be in [allowed].
+  ///
+  /// See [more.asOneOf].
+  T asOneOf<T>(String field, casts.JsonCast<T> cast, Set<T> allowed) =>
+      more.asOneOf<T>(this[field], field: field, cast: cast, allowed: allowed);
+
+  /// Reads [field] like [asOneOf], or `null` when absent or null.
+  T? asNullableOneOf<T>(String field, casts.JsonCast<T> cast, Set<T> allowed) =>
+      more.asNullableOneOf<T>(
+        this[field],
+        field: field,
+        cast: cast,
+        allowed: allowed,
+      );
+
+  /// Reads [field] as a calendar date. See [more.asDateOnly].
+  DateTime asDateOnly(String field) =>
+      more.asDateOnly(this[field], field: field);
+
+  /// Reads [field] like [asDateOnly], or `null` when absent or null.
+  DateTime? asNullableDateOnly(String field) =>
+      more.asNullableDateOnly(this[field], field: field);
+
+  /// Reads [field] as a whole number of minor units.
+  ///
+  /// See [more.asMinorUnits].
+  int asMinorUnits(String field, {int decimals = 2}) =>
+      more.asMinorUnits(this[field], field: field, decimals: decimals);
+
+  /// Reads [field] like [asMinorUnits], or `null` when absent or null.
+  int? asNullableMinorUnits(String field, {int decimals = 2}) =>
+      more.asNullableMinorUnits(this[field], field: field, decimals: decimals);
+
+  /// Reads [field] as a JSON object that may still be encoded.
+  ///
+  /// See [more.asJsonObject].
+  Map<String, dynamic> asJsonObject(String field) =>
+      more.asJsonObject(this[field], field: field);
+
+  /// Reads [field] like [asJsonObject], or `null` when absent or null.
+  Map<String, dynamic>? asNullableJsonObject(String field) =>
+      more.asNullableJsonObject(this[field], field: field);
+
+  /// Reads [field] as a lowercase UUID. See [more.asUuid].
+  String asUuid(String field) => more.asUuid(this[field], field: field);
+
+  /// Reads [field] like [asUuid], or `null` when absent or null.
+  String? asNullableUuid(String field) =>
+      more.asNullableUuid(this[field], field: field);
 }

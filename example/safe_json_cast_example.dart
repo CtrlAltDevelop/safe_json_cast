@@ -24,16 +24,16 @@ class Ticker {
   /// Note `lastPrice`: the server sends it as a string to keep full precision,
   /// and [SafeJsonMap.asDouble] accepts that without a special case.
   factory Ticker.fromJson(Map<String, dynamic> json) => Ticker(
-    symbol: json.asString('symbol'),
-    lastPrice: json.asDouble('lastPrice'),
-    priceChangePercent: json.asDouble('priceChangePercent'),
-    tradable: json.asBool('tradable'),
-    updatedAt: json.asDateTime('updateTime'),
-    tags: json.asStringList('tags'),
-    // Absent from the payload below; a nullable cast returns null rather
-    // than throwing.
-    note: json.asNullableString('note'),
-  );
+        symbol: json.asString('symbol'),
+        lastPrice: json.asDouble('lastPrice'),
+        priceChangePercent: json.asDouble('priceChangePercent'),
+        tradable: json.asBool('tradable'),
+        updatedAt: json.asDateTime('updateTime'),
+        tags: json.asStringList('tags'),
+        // Absent from the payload below; a nullable cast returns null rather
+        // than throwing.
+        note: json.asNullableString('note'),
+      );
 
   final String symbol;
   final double lastPrice;
@@ -44,8 +44,7 @@ class Ticker {
   final String? note;
 
   @override
-  String toString() =>
-      'Ticker($symbol, $lastPrice, $priceChangePercent%, '
+  String toString() => 'Ticker($symbol, $lastPrice, $priceChangePercent%, '
       'tradable: $tradable, at: $updatedAt, tags: $tags, note: $note)';
 }
 

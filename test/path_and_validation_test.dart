@@ -3,12 +3,12 @@ import 'package:test/test.dart';
 
 /// Matches a [JsonCastException] carrying [field].
 Matcher throwsCastFor(String field) => throwsA(
-  isA<JsonCastException>().having(
-    (JsonCastException e) => e.field,
-    'field',
-    field,
-  ),
-);
+      isA<JsonCastException>().having(
+        (JsonCastException e) => e.field,
+        'field',
+        field,
+      ),
+    );
 
 void main() {
   group('numeric bounds', () {
@@ -136,12 +136,12 @@ void main() {
 
   group('asSet', () {
     Set<String> read(Object? raw, {bool allowDuplicates = true}) => asSet(
-      raw,
-      field: 'tags',
-      element: (Object? element, String field) =>
-          asString(element, field: field),
-      allowDuplicates: allowDuplicates,
-    );
+          raw,
+          field: 'tags',
+          element: (Object? element, String field) =>
+              asString(element, field: field),
+          allowDuplicates: allowDuplicates,
+        );
 
     test('converts elements and keeps their order', () {
       expect(read(<String>['b', 'a']).toList(), <String>['b', 'a']);

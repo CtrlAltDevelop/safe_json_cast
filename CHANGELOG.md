@@ -1,3 +1,30 @@
+## 1.6.0
+
+- Lowered the minimum Dart SDK from 3.12 to 3.4.
+- **New: `asUnion`** (and nullable twin), picking a variant by a discriminator
+  key.
+- **New: `castEach`** for wildcard paths such as `data.orders[*].price`.
+- **New: `castFirstOf`**, reading the first of several keys that has a value.
+- **New: `asOneOf`, `asDateOnly`, `asMinorUnits`, `asJsonObject` and `asUuid`**,
+  each with a nullable twin. `asMinorUnits` accepts commas only as three-digit
+  grouping, so a decimal comma (`'1,5'`) is rejected.
+- **New: `lengthBetween`** validator.
+- **New: `JsonCastException.redactKeys`** keeps secret values out of errors.
+  Empty by default.
+- Perf: `asEnum` no longer lowercases names whose length cannot match.
+- **Fix (behaviour change):** `asDateTime` rejects dates and times that do not
+  exist instead of rolling them over (`2026-02-30` used to read as March 2).
+- **Fix (behaviour change):** `asInt` rejects numbers outside the 64-bit range
+  instead of clamping them.
+- **Fix (behaviour change):** `asIsoDuration` rejects anything past 2^53
+  microseconds instead of wrapping.
+- **Fix (behaviour change):** an unclosed bracket, or text after one, in a path
+  throws instead of being ignored.
+- **Fix:** `MissingZone.utc` no longer shifts a time that falls in the local
+  DST gap.
+- **Fix:** `asEnumByIndex` throws `JsonCastException`, not `UnsupportedError`,
+  for `NaN` and the infinities.
+
 ## 1.5.0
 
 - **New: `castOr`.** Returns a fallback when the value at a path is absent or

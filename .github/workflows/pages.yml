@@ -1,4 +1,4 @@
-# Publishes the browser example to https://ctrlaltdevelop.github.io/safe_json_cast/
+# Publishes the browser example to https://ctrlaltdev.me/safe_json_cast/
 # when a pull request is merged into main.
 # Repo Settings → Pages → Source must be "GitHub Actions".
 #

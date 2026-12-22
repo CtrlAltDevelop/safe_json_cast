@@ -2,8 +2,8 @@ name: safe_json_cast
 description: >-
   Typed casts for decoded JSON that fail loudly and name the field, so a
   malformed payload surfaces at the parse site instead of deep in the UI.
-version: 1.5.0
-homepage: https://ctrlaltdevelop.github.io/safe_json_cast/
+version: 1.6.0
+homepage: https://ctrlaltdev.me/safe_json_cast/
 repository: https://github.com/CtrlAltDevelop/safe_json_cast
 documentation: https://pub.dev/documentation/safe_json_cast/latest/
 issue_tracker: https://github.com/CtrlAltDevelop/safe_json_cast/issues
@@ -18,13 +18,13 @@ topics:
 # No `flutter:` constraint on purpose: the package is pure Dart, and declaring
 # one would make the Flutter SDK mandatory for server and CLI consumers.
 #
-# The floor is Dart 3.12, the SDK every package here is gated on.
+# The floor is Dart 3.4, the lowest that `package:web` (the demo) supports.
 environment:
-  sdk: ^3.12.0
+  sdk: ^3.4.0
 
 dev_dependencies:
-  lints: ">=6.0.0 <7.0.0"
-  test: ">=1.31.0 <2.0.0"
+  lints: ">=4.0.0 <7.0.0"
+  test: ">=1.25.0 <2.0.0"
   # Only for example/web, the browser demo compiled to GitHub Pages. The
   # package itself touches no DOM.
   web: ">=1.1.0 <2.0.0"

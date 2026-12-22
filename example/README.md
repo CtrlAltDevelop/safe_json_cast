@@ -12,7 +12,7 @@ list, a value outside a bound, and a leaf reached through a nested path.
 
 `web/` is the same `Ticker` model wired to an editable payload, compiled with
 `dart compile js` and published to
-[ctrlaltdevelop.github.io/safe_json_cast](https://ctrlaltdevelop.github.io/safe_json_cast/)
+[ctrlaltdev.me/safe_json_cast](https://ctrlaltdev.me/safe_json_cast/)
 by `.github/workflows/pages.yml` on every push to `main`.
 
 Run it locally with:
