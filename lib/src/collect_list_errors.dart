@@ -6,8 +6,8 @@ import 'exception.dart';
 class ListCastReport<T> {
   /// Creates a report from [values] and [errors].
   ListCastReport(List<T> values, List<JsonCastException> errors)
-    : values = List<T>.unmodifiable(values),
-      errors = List<JsonCastException>.unmodifiable(errors);
+      : values = List<T>.unmodifiable(values),
+        errors = List<JsonCastException>.unmodifiable(errors);
 
   /// The elements that converted, in input order.
   final List<T> values;

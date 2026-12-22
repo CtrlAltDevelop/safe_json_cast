@@ -27,7 +27,7 @@ T asUnion<T>(
   Object? value, {
   required String field,
   required Map<String, T Function(Map<String, dynamic> json, String field)>
-  variants,
+      variants,
   String discriminator = 'type',
 }) {
   final Map<String, dynamic> json = asMap(value, field: field);
@@ -49,7 +49,7 @@ T? asNullableUnion<T>(
   Object? value, {
   required String field,
   required Map<String, T Function(Map<String, dynamic> json, String field)>
-  variants,
+      variants,
   String discriminator = 'type',
 }) {
   if (value == null) return null;
@@ -108,9 +108,8 @@ DateTime asDateOnly(Object? value, {required String field}) {
   if (value is DateTime) {
     return DateTime.utc(value.year, value.month, value.day);
   }
-  final RegExpMatch? m = value is String
-      ? _dateOnly.firstMatch(value.trim())
-      : null;
+  final RegExpMatch? m =
+      value is String ? _dateOnly.firstMatch(value.trim()) : null;
   if (m != null) {
     final int year = int.parse(m.group(1)!);
     final int month = int.parse(m.group(2)!);

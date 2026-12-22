@@ -80,8 +80,7 @@ bool _fieldsInRange(String text) {
   final int minute = part(5);
   final int second = part(6);
   // ISO 8601 allows 24:00:00 as the end of a day, and 60 for a leap second.
-  final bool endOfDay =
-      hour == 24 &&
+  final bool endOfDay = hour == 24 &&
       minute == 0 &&
       second == 0 &&
       !(m.group(7)?.contains(_nonZeroDigit) ?? false);
@@ -397,8 +396,8 @@ DateTime asDateTime(
     final int epoch = value.toInt();
     final EpochUnit resolved = unit == EpochUnit.guess
         ? (epoch.abs() >= 1000000000000
-              ? EpochUnit.milliseconds
-              : EpochUnit.seconds)
+            ? EpochUnit.milliseconds
+            : EpochUnit.seconds)
         : unit;
     switch (resolved) {
       case EpochUnit.seconds when epoch.abs() <= _maxEpochSeconds:
@@ -895,8 +894,8 @@ Duration asDuration(
   final num? amount = value is num
       ? value
       : value is String
-      ? num.tryParse(_normalizeNumber(value))
-      : null;
+          ? num.tryParse(_normalizeNumber(value))
+          : null;
   if (amount != null && amount.isFinite) {
     final double micros = switch (unit) {
       DurationUnit.microseconds => amount.toDouble(),
@@ -961,8 +960,7 @@ Set<T> asSet<T>(
         field: '$field[$index]',
         value: converted,
         expectedType: 'a unique entry',
-        message:
-            'Field "$field[$index]"="$converted" repeats an earlier '
+        message: 'Field "$field[$index]"="$converted" repeats an earlier '
             'entry.',
       );
     }
@@ -1198,9 +1196,8 @@ final RegExp _isoDuration = RegExp(
 /// Throws a [JsonCastException] naming [field] when [value] is not one.
 Duration asIsoDuration(Object? value, {required String field}) {
   if (value is Duration) return value;
-  final RegExpMatch? m = value is String
-      ? _isoDuration.firstMatch(value)
-      : null;
+  final RegExpMatch? m =
+      value is String ? _isoDuration.firstMatch(value) : null;
   final bool hasPart =
       m != null && <int>[2, 3, 4, 5].any((int g) => m.group(g) != null);
   // A bare "T" with no time part, as in "P1DT", is not valid either.
@@ -1213,8 +1210,7 @@ Duration asIsoDuration(Object? value, {required String field}) {
   }
   // Summed as doubles: an int would wrap, or fail to parse, on a huge part.
   double part(int group) => double.parse(m.group(group) ?? '0');
-  final double micros =
-      part(2) * Duration.microsecondsPerDay +
+  final double micros = part(2) * Duration.microsecondsPerDay +
       part(3) * Duration.microsecondsPerHour +
       part(4) * Duration.microsecondsPerMinute +
       (part(5) * Duration.microsecondsPerSecond).roundToDouble();
@@ -1251,12 +1247,12 @@ T asEnumByIndex<T extends Enum>(
   final int? index = value is int
       ? value
       : value is num
-      ? (value.isFinite && value == value.truncateToDouble()
-            ? value.toInt()
-            : null)
-      : value is String
-      ? int.tryParse(value.trim())
-      : null;
+          ? (value.isFinite && value == value.truncateToDouble()
+              ? value.toInt()
+              : null)
+          : value is String
+              ? int.tryParse(value.trim())
+              : null;
   if (index == null || index < 0 || index >= values.length) {
     throw JsonCastException(
       field: field,
@@ -1288,13 +1284,14 @@ List<List<T>> asNestedList<T>(
   required String field,
   required T Function(Object? element, String field) element,
   bool growable = false,
-}) => asList<List<T>>(
-  value,
-  field: field,
-  growable: growable,
-  element: (Object? row, String rowField) =>
-      asList<T>(row, field: rowField, element: element, growable: growable),
-);
+}) =>
+    asList<List<T>>(
+      value,
+      field: field,
+      growable: growable,
+      element: (Object? row, String rowField) =>
+          asList<T>(row, field: rowField, element: element, growable: growable),
+    );
 
 /// Casts a raw JSON value to a list, dropping each element [element] rejects.
 ///

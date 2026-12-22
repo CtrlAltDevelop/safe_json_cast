@@ -13,14 +13,14 @@ import '../safe_json_cast_example.dart' show Ticker;
 /// can report every bad field in one pass rather than the first one only.
 final Map<String, JsonCast<Object?>> _tickerFields =
     <String, JsonCast<Object?>>{
-      'symbol': asString,
-      'lastPrice': asDouble,
-      'priceChangePercent': asDouble,
-      'tradable': asBool,
-      'updateTime': asDateTime,
-      'tags': _stringList,
-      'note': asNullableString,
-    };
+  'symbol': asString,
+  'lastPrice': asDouble,
+  'priceChangePercent': asDouble,
+  'tradable': asBool,
+  'updateTime': asDateTime,
+  'tags': _stringList,
+  'note': asNullableString,
+};
 
 List<String> _stringList(Object? value, {required String field}) =>
     asList<String>(

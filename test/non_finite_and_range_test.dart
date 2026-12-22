@@ -3,12 +3,12 @@ import 'package:test/test.dart';
 
 /// Matches a [JsonCastException] carrying [field].
 Matcher throwsCastFor(String field) => throwsA(
-  isA<JsonCastException>().having(
-    (JsonCastException e) => e.field,
-    'field',
-    field,
-  ),
-);
+      isA<JsonCastException>().having(
+        (JsonCastException e) => e.field,
+        'field',
+        field,
+      ),
+    );
 
 void main() {
   const List<Object> nonFinite = <Object>[

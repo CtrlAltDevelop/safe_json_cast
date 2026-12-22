@@ -10,9 +10,9 @@ void main() {
   group('asUnion', () {
     final Map<String, String Function(Map<String, dynamic>, String)> variants =
         <String, String Function(Map<String, dynamic>, String)>{
-          'card': (json, field) => 'card ${json.asString('last4')}',
-          'cash': (json, field) => 'cash at $field',
-        };
+      'card': (json, field) => 'card ${json.asString('last4')}',
+      'cash': (json, field) => 'cash at $field',
+    };
 
     test('picks the variant named by the discriminator', () {
       final Map<String, dynamic> json = <String, dynamic>{
