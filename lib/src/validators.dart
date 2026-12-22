@@ -20,6 +20,25 @@ Validator<num> inRange(num min, num max) =>
     ? null
     : 'must be within the range $min..$max';
 
+/// Fails unless a string, list, map or set holds between [min] and [max]
+/// items, inclusive. A string is counted in code points, so an emoji is one.
+/// Any other value fails.
+Validator<Object?> lengthBetween(int min, int max) {
+  RangeError.checkNotNegative(min, 'min');
+  RangeError.checkValueInInterval(max, min, max, 'max');
+  return (Object? value) {
+    final int? length = switch (value) {
+      final String text => text.runes.length,
+      final Iterable<Object?> items => items.length,
+      final Map<Object?, Object?> map => map.length,
+      _ => null,
+    };
+    return length != null && length >= min && length <= max
+        ? null
+        : 'must have a length within $min..$max';
+  };
+}
+
 /// Fails unless [pattern] matches somewhere in the text.
 Validator<String> matchesPattern(RegExp pattern) =>
     (String value) =>

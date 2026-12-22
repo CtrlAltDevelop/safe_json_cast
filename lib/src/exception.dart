@@ -18,13 +18,52 @@ class JsonCastException extends FormatException {
   /// Creates an exception with an explicit [message].
   ///
   /// Prefer the named constructors below, which render the messages the casts
-  /// have always produced.
+  /// have always produced. When [redactKeys] covers the failure, [value] and
+  /// [message] are replaced.
   JsonCastException({
     required this.field,
-    required this.value,
+    required Object? value,
     required this.expectedType,
     required String message,
-  }) : super(message);
+  }) : value = _isSecret(field, value) ? redacted : value,
+       super(
+         _isSecret(field, value)
+             ? 'Field "$field"=$redacted is invalid, expected $expectedType.'
+             : message,
+       );
+
+  /// Keys whose values must not reach an error, a log or a crash report.
+  ///
+  /// A failure is redacted when a segment of its field path is one of these,
+  /// or its value is an object or array holding one. Matching ignores case.
+  /// Empty by default, and global: set it once at startup.
+  ///
+  /// ```dart
+  /// JsonCastException.redactKeys = const {'password', 'token'};
+  /// ```
+  static Set<String> redactKeys = const <String>{};
+
+  /// What stands in for a redacted value.
+  static const String redacted = '<redacted>';
+
+  static final RegExp _pathDelimiters = RegExp(r'[.\[\]| ]');
+
+  static bool _isSecret(String field, Object? value) {
+    if (redactKeys.isEmpty || value == null) return false;
+    final Set<String> secret = <String>{
+      for (final String key in redactKeys) key.toLowerCase(),
+    };
+    bool holds(Object? node) => switch (node) {
+      final Map<Object?, Object?> map => map.entries.any(
+        (MapEntry<Object?, Object?> e) =>
+            secret.contains('${e.key}'.toLowerCase()) || holds(e.value),
+      ),
+      final Iterable<Object?> items => items.any(holds),
+      _ => false,
+    };
+    return field.toLowerCase().split(_pathDelimiters).any(secret.contains) ||
+        holds(value);
+  }
 
   /// A field that was `null` where a value was required.
   JsonCastException.nullValue({

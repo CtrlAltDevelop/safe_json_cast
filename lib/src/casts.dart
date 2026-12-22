@@ -1007,6 +1007,52 @@ Set<T>? asNullableSet<T>(
 /// whole path as the field name.
 Object? valueAtPath(Object? root, String path) => _walkPath(root, path).value;
 
+/// Applies [cast] to every value a wildcard [path] matches in [root].
+///
+/// `[*]` stands for every entry of an array, and may appear more than once;
+/// the results come back flattened, in order. A failure names the concrete
+/// path, as in `data.orders[3].price`:
+///
+/// ```dart
+/// castEach(json, 'data.orders[*].price', asDouble); // List<double>
+/// ```
+///
+/// An absent value after the last `[*]` reaches [cast] as `null`, as in
+/// [valueAtPath]. A missing or non-array value where `[*]` expects an array
+/// throws a [JsonCastException].
+List<T> castEach<T>(Object? root, String path, JsonCast<T> cast) {
+  final List<String> segments = _cachedSegments(path);
+  final List<T> out = <T>[];
+  void walk(Object? current, int i, String at) {
+    if (i == segments.length) {
+      out.add(cast(current, field: at));
+      return;
+    }
+    final String segment = segments[i];
+    if (segment == '[*]') {
+      if (current is! List) {
+        throw JsonCastException.wrongType(
+          field: at,
+          value: current,
+          expectedType: 'a JSON array',
+        );
+      }
+      for (int k = 0; k < current.length; k++) {
+        walk(current[k], i + 1, '$at[$k]');
+      }
+      return;
+    }
+    walk(
+      current == null ? null : _step(current, segments, i, path).value,
+      i + 1,
+      i == 0 || segment.startsWith('[') ? '$at$segment' : '$at.$segment',
+    );
+  }
+
+  walk(root, 0, '');
+  return out;
+}
+
 /// What [_walkPath] found: the value a path landed on, and whether its final
 /// step was there at all.
 class _PathResult {
@@ -1032,45 +1078,48 @@ _PathResult _walkPath(Object? root, String path) {
   final List<String> segments = _cachedSegments(path);
 
   for (int i = 0; i < segments.length; i++) {
-    final String segment = segments[i];
-    final bool isIndex = segment.startsWith('[');
-
     if (!present || (current == null && i > 0)) {
       return const _PathResult(null, false);
     }
-
-    if (isIndex) {
-      final int? index = int.tryParse(segment.substring(1, segment.length - 1));
-      if (index == null) {
-        throw JsonCastException(
-          field: _joinSegments(segments, i + 1),
-          value: segment,
-          expectedType: 'an array index',
-          message: 'Path segment "$segment" of "$path" is not an array index.',
-        );
-      }
-      if (current is! List) {
-        throw JsonCastException.wrongType(
-          field: _joinSegments(segments, i),
-          value: current,
-          expectedType: 'a JSON array',
-        );
-      }
-      present = index >= 0 && index < current.length;
-      current = present ? current[index] : null;
-    } else {
-      if (current is! Map) {
-        throw JsonCastException.wrongType(
-          field: _joinSegments(segments, i),
-          value: current,
-          expectedType: 'a JSON object',
-        );
-      }
-      present = current.containsKey(segment);
-      current = current[segment];
-    }
+    final _PathResult step = _step(current, segments, i, path);
+    current = step.value;
+    present = step.present;
   }
   return _PathResult(current, present);
+}
+
+/// Takes the `i`th step of [path] from [current], which must be the right shape
+/// for it.
+_PathResult _step(Object? current, List<String> segments, int i, String path) {
+  final String segment = segments[i];
+  if (segment.startsWith('[')) {
+    final int? index = int.tryParse(segment.substring(1, segment.length - 1));
+    if (index == null) {
+      throw JsonCastException(
+        field: _joinSegments(segments, i + 1),
+        value: segment,
+        expectedType: 'an array index',
+        message: 'Path segment "$segment" of "$path" is not an array index.',
+      );
+    }
+    if (current is! List) {
+      throw JsonCastException.wrongType(
+        field: _joinSegments(segments, i),
+        value: current,
+        expectedType: 'a JSON array',
+      );
+    }
+    final bool present = index >= 0 && index < current.length;
+    return _PathResult(present ? current[index] : null, present);
+  }
+  if (current is! Map) {
+    throw JsonCastException.wrongType(
+      field: _joinSegments(segments, i),
+      value: current,
+      expectedType: 'a JSON object',
+    );
+  }
+  return _PathResult(current[segment], current.containsKey(segment));
 }
 
 /// Rebuilds the first [count] path [segments] into the dotted-and-bracketed

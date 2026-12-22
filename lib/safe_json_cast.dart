@@ -20,5 +20,6 @@ export 'src/collect_list_errors.dart';
 export 'src/epoch_date_time.dart';
 export 'src/exception.dart';
 export 'src/localized_num.dart';
+export 'src/more_casts.dart';
 export 'src/safe_json_map.dart';
 export 'src/validators.dart';
