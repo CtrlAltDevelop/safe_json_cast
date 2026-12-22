@@ -325,7 +325,8 @@ asValidated('AB', field: 'code', cast: asString,
 JsonCastException.redactKeys = const {'password', 'token'};
 ```
 
-`asMinorUnits` never rounds: extra non-zero decimal places are an error.
+`asMinorUnits` never rounds: extra non-zero decimal places are an error, and so
+is a comma that is not three-digit grouping (`'1,5'`).
 
 Input that cannot mean what it says is rejected: a date such as `2026-02-30`,
 a number too big for an `int`, an overflowing ISO 8601 duration and a path with

@@ -130,7 +130,11 @@ DateTime? asNullableDateOnly(Object? value, {required String field}) {
   return asDateOnly(value, field: field);
 }
 
-final RegExp _amount = RegExp(r'^([+-])?(\d*)(?:\.(\d*))?$');
+/// A comma is accepted only between groups of three integer digits, so a
+/// decimal comma is never mistaken for grouping.
+final RegExp _amount = RegExp(
+  r'^([+-])?([1-9]\d{0,2}(?:,\d{3})+|\d*)(?:\.(\d*))?$',
+);
 final RegExp _trailingZeros = RegExp(r'0+$');
 
 /// 2^53, the largest integer a JavaScript number holds exactly.
@@ -139,8 +143,9 @@ const int _maxExactInt = 9007199254740992;
 /// Casts a decimal amount to a whole number of minor units: `'19.99'` is
 /// `1999` cents.
 ///
-/// The text is converted digit by digit, never through a [double]. Grouping
-/// commas are removed as by [asDouble]. [decimals] is how many places the
+/// The text is converted digit by digit, never through a [double]. Commas are
+/// accepted only as thousands grouping (`'1,234.50'`): unlike [asDouble],
+/// `'1,5'` is rejected rather than read as 15. [decimals] is how many places the
 /// minor unit has — 2 for dollars, 0 for yen, 3 for dinars — and must be
 /// between 0 and 15.
 ///
@@ -150,10 +155,10 @@ const int _maxExactInt = 9007199254740992;
 int asMinorUnits(Object? value, {required String field, int decimals = 2}) {
   RangeError.checkValueInInterval(decimals, 0, 15, 'decimals');
   final RegExpMatch? m = value is num || value is String
-      ? _amount.firstMatch(value.toString().trim().replaceAll(',', ''))
+      ? _amount.firstMatch(value.toString().trim())
       : null;
   if (m != null) {
-    final String whole = m.group(2)!;
+    final String whole = m.group(2)!.replaceAll(',', '');
     final String fraction = m.group(3) ?? '';
     final String places = fraction.replaceFirst(_trailingZeros, '');
     if (whole.length + fraction.length > 0 && places.length <= decimals) {

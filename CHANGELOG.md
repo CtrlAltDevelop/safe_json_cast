@@ -5,7 +5,8 @@
 - **New: `castEach`** for wildcard paths such as `data.orders[*].price`.
 - **New: `castFirstOf`**, reading the first of several keys that has a value.
 - **New: `asOneOf`, `asDateOnly`, `asMinorUnits`, `asJsonObject` and `asUuid`**,
-  each with a nullable twin.
+  each with a nullable twin. `asMinorUnits` accepts commas only as three-digit
+  grouping, so a decimal comma (`'1,5'`) is rejected.
 - **New: `lengthBetween`** validator.
 - **New: `JsonCastException.redactKeys`** keeps secret values out of errors.
   Empty by default.

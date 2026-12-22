@@ -142,6 +142,30 @@ void main() {
       expect(<String, dynamic>{}.asNullableMinorUnits('p'), isNull);
     });
 
+    test('accepts a comma only as three-digit grouping', () {
+      expect(asMinorUnits('1,234,567.89', field: 'p'), 123456789);
+      expect(asMinorUnits('-12,000', field: 'p'), -1200000);
+      for (final String value in <String>[
+        '1,5',
+        '1,50',
+        '12,34.5',
+        '1,2345',
+        '1234,567',
+        ',500',
+        '0,500',
+        '1,,000',
+        '1,000,',
+        '1.000,5',
+        '0.0,01',
+      ]) {
+        expect(
+          () => asMinorUnits(value, field: 'p'),
+          throwsCastFor('p'),
+          reason: value,
+        );
+      }
+    });
+
     test('rejects rather than rounds or overflows', () {
       for (final Object? value in <Object?>[
         '1.005',
