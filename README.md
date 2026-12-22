@@ -1,15 +1,22 @@
 # safe_json_cast
 
-**▶ [Live demo](https://ctrlaltdev.me/safe_json_cast/)** — runs the [example model](example/safe_json_cast_example.dart)
+<p align="center">
+  <a href="https://ctrlaltdev.me/safe_json_cast/">
+    <img src="https://img.shields.io/badge/%E2%96%B6_Try_the_live_demo-02569B?style=for-the-badge" alt="Try the live demo" height="40">
+  </a>
+</p>
+
+The demo runs the [example model](example/safe_json_cast_example.dart)
 against a payload you can edit. Break a field and the message follows it.
 
 [![pub package](https://img.shields.io/pub/v/safe_json_cast.svg)](https://pub.dev/packages/safe_json_cast)
 [![pub points](https://img.shields.io/pub/points/safe_json_cast)](https://pub.dev/packages/safe_json_cast/score)
-[![CI](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml)
-[![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdev.me/safe_json_cast/)
+[![pub likes](https://img.shields.io/pub/likes/safe_json_cast)](https://pub.dev/packages/safe_json_cast/score)
+[![CI](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CtrlAltDevelop/safe_json_cast/actions/workflows/ci.yml?query=branch%3Amain)
 [![license: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](https://github.com/CtrlAltDevelop/safe_json_cast/blob/main/LICENSE)
+[![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdev.me/safe_json_cast/)
 [![Dart](https://img.shields.io/badge/Dart-%5E3.12-0175C2?logo=dart&logoColor=white)](https://dart.dev)
-[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/safe_json_cast)](https://github.com/CtrlAltDevelop/safe_json_cast/commits)
+[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/safe_json_cast/main)](https://github.com/CtrlAltDevelop/safe_json_cast/commits/main)
 
 Typed casts for decoded JSON that **fail loudly and name the field**, so a
 malformed payload surfaces at the parse site instead of as a `NaN` in a chart

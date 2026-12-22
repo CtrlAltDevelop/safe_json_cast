@@ -648,7 +648,12 @@ T asEnum<T extends Enum>(
     if (entry.key.toLowerCase() == name) return entry.value;
   }
   for (final T candidate in values) {
-    if (candidate.name.toLowerCase() == name) return candidate;
+    // Enum names are ASCII, so lowercasing keeps the length: compare that
+    // first and only the likely match pays for a new string.
+    if (candidate.name.length == name.length &&
+        candidate.name.toLowerCase() == name) {
+      return candidate;
+    }
   }
   final String accepted = <String>[
     ...wireNames.keys,
