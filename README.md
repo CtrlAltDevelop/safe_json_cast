@@ -307,6 +307,30 @@ report.errors.map((e) => e.field); // trades[1], trades[3]
 `asEpochDateTime` rejects ISO text, unlike `asDateTime`. `collectListErrors`
 is the list counterpart of `collectErrors`: it keeps going after a bad element.
 
+Also new in 1.6:
+
+```dart
+json.asUnion('payment', variants: {'card': parseCard, 'cash': parseCash});
+json.castEach('data.orders[*].price', asDouble);   // List<double>
+json.castFirstOf(['userId', 'user_id'], asString); // renamed keys
+json.asOneOf('size', asInt, {10, 25, 50});
+json.asDateOnly('birthday');                       // 'YYYY-MM-DD', UTC
+json.asMinorUnits('price');                        // '19.99' -> 1999
+json.asJsonObject('meta');                         // map, JSON text or bytes
+json.asUuid('id');                                 // lowercased
+asValidated('AB', field: 'code', cast: asString,
+    validators: [lengthBetween(2, 3)]);
+
+// Once, at startup: these values never appear in a JsonCastException.
+JsonCastException.redactKeys = const {'password', 'token'};
+```
+
+`asMinorUnits` never rounds: extra non-zero decimal places are an error.
+
+Input that cannot mean what it says is rejected: a date such as `2026-02-30`,
+a number too big for an `int`, an overflowing ISO 8601 duration and a path with
+an unclosed bracket all throw `JsonCastException`.
+
 ## Timestamps with no time zone
 
 `DateTime.parse` reads `'2026-08-23T09:15:00'` — no `Z`, no offset — in the
