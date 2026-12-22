@@ -42,7 +42,7 @@ jobs:
           dart compile js example/web/main.dart -o site/main.dart.js -O2
           rm -f site/main.dart.js.deps site/main.dart.js.map
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
