@@ -1,4 +1,4 @@
-## Unreleased
+## 1.7.0
 
 - **New: `parsePartialJson`**, reading JSON that stops anywhere, such as a
   language model's reply while it is still being generated. Unfinished numbers
