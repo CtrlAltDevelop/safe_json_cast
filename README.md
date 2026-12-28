@@ -7,7 +7,8 @@
 </p>
 
 The demo runs the [example model](example/safe_json_cast_example.dart)
-against a payload you can edit. Break a field and the message follows it.
+against a payload you can edit. Break a field and the message follows it. Below
+it, a simulated LLM reply fills its fields while the JSON is still arriving.
 
 [![pub package](https://img.shields.io/pub/v/safe_json_cast.svg)](https://pub.dev/packages/safe_json_cast)
 [![pub points](https://img.shields.io/pub/points/safe_json_cast)](https://pub.dev/packages/safe_json_cast/score)
