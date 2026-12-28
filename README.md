@@ -7,7 +7,8 @@
 </p>
 
 The demo runs the [example model](example/safe_json_cast_example.dart)
-against a payload you can edit. Break a field and the message follows it.
+against a payload you can edit. Break a field and the message follows it. Below
+it, a simulated LLM reply fills its fields while the JSON is still arriving.
 
 [![pub package](https://img.shields.io/pub/v/safe_json_cast.svg)](https://pub.dev/packages/safe_json_cast)
 [![pub points](https://img.shields.io/pub/points/safe_json_cast)](https://pub.dev/packages/safe_json_cast/score)
@@ -57,7 +58,7 @@ bug against the right side of it.
 
 ```yaml
 dependencies:
-  safe_json_cast: ">=1.6.0 <2.0.0"
+  safe_json_cast: ">=1.7.0 <2.0.0"
 ```
 
 Requires Dart 3.4.0 or newer — Flutter 3.22.0 or newer, if you are on
@@ -331,6 +332,40 @@ is a comma that is not three-digit grouping (`'1,5'`).
 Input that cannot mean what it says is rejected: a date such as `2026-02-30`,
 a number too big for an `int`, an overflowing ISO 8601 duration and a path with
 an unclosed bracket all throw `JsonCastException`.
+
+## Streaming JSON from an LLM
+
+A model's structured output arrives a few characters at a time, and
+`jsonDecode` throws on all of it but the last. `partialJson()` turns a stream
+of text fragments into everything received so far, ready for the same casts:
+
+```dart
+await for (final reply in tokens.partialJson()) {
+  final json = asNullableMap(reply.value, field: 'reply') ?? const {};
+  showTitle(json.asNullableString('title') ?? '');
+}
+```
+
+`parsePartialJson(text)` does the same for one string:
+
+```dart
+parsePartialJson('{"title": "Hel').value;              // {title: Hel}
+parsePartialJson('{"done": true, "count": 12').value;  // {done: true}
+```
+
+- **Only what is certain is kept.** `12` may yet become `123`, so a number,
+  `true`, `false` or `null` the text ends in is left out until it is finished.
+- **Strings grow**, which is what a UI wants. Pass `keepPartialStrings: false`
+  to wait for the closing quote, for enums and ids that mean nothing in part.
+- **Use the `asNullable…` casts until `isComplete` is true**, then the strict
+  ones: a field that has not arrived is an absent field. A stream that ends
+  with `isComplete` false was cut off.
+- **Malformed is not the same as unfinished.** `{"a": nope` throws a
+  `FormatException` with the offset. A Markdown code fence around the JSON is
+  skipped; prose before it is not.
+
+Every fragment re-parses the text so far. That is unnoticeable for ordinary
+replies and starts to matter in the hundreds of kilobytes.
 
 ## Timestamps with no time zone
 

@@ -1,3 +1,13 @@
+## 1.7.0
+
+- **New: `parsePartialJson`**, reading JSON that stops anywhere, such as a
+  language model's reply while it is still being generated. Unfinished numbers
+  and literals are left out, and malformed text still throws.
+- **New: `Stream<String>.partialJson()`**, emitting everything received so far
+  for each fragment.
+- The example and the web demo show both.
+- Search engines: canonical URL, clearer title, description and introduction on the published web page.
+
 ## 1.6.0
 
 - Lowered the minimum Dart SDK from 3.12 to 3.4.

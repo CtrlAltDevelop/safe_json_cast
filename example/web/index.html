@@ -3,11 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>safe_json_cast</title>
-    <meta
-      name="description"
-      content="Typed casts for decoded JSON that fail loudly and name the field."
-    />
+    <link rel="canonical" href="https://ctrlaltdev.me/safe_json_cast/">
+    <title>safe_json_cast — typed JSON casts for Dart</title>
+    <meta name="description" content="Typed casts for decoded JSON that fail loudly and name the field, so a malformed payload surfaces at the parse site instead of deep in the UI.">
     <style>
       :root {
         color-scheme: light dark;
@@ -87,6 +85,31 @@
         word-break: break-word;
         min-height: 46px;
       }
+      button {
+        font: inherit;
+        padding: 6px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        color: inherit;
+        cursor: pointer;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 4px 16px;
+        margin: 0;
+      }
+      dt {
+        color: var(--muted);
+      }
+      dd {
+        margin: 0;
+        min-height: 1.6em;
+      }
+      #raw {
+        min-height: 150px;
+      }
       .ok {
         color: var(--ok);
       }
@@ -129,6 +152,28 @@
 
       <h2>collectErrors — reports every bad field at once</h2>
       <pre id="errors" class="out"></pre>
+
+      <h2>partialJson — reads a reply while it is still arriving</h2>
+      <p>
+        A simulated LLM reply, a few characters at a time.
+        <code>jsonDecode</code> would throw on all of it but the last.
+      </p>
+      <p>
+        <button id="replay" type="button">Stream it again</button>
+        <span id="progress" role="status"></span>
+      </p>
+      <pre id="raw" class="out"></pre>
+      <h2>What the casts can read so far</h2>
+      <dl class="out">
+        <dt>title</dt>
+        <dd id="reply-title"></dd>
+        <dt>servings</dt>
+        <dd id="reply-servings"></dd>
+        <dt>vegetarian</dt>
+        <dd id="reply-vegetarian"></dd>
+        <dt>steps</dt>
+        <dd id="reply-steps"></dd>
+      </dl>
 
       <footer>
         The model is the one in
