@@ -1,5 +1,10 @@
 ## Unreleased
 
+- **New: `parsePartialJson`**, reading JSON that stops anywhere, such as a
+  language model's reply while it is still being generated. Unfinished numbers
+  and literals are left out, and malformed text still throws.
+- **New: `Stream<String>.partialJson()`**, emitting everything received so far
+  for each fragment.
 - Search engines: canonical URL, clearer title, description and introduction on the published web page.
 
 ## 1.6.0

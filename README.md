@@ -332,6 +332,40 @@ Input that cannot mean what it says is rejected: a date such as `2026-02-30`,
 a number too big for an `int`, an overflowing ISO 8601 duration and a path with
 an unclosed bracket all throw `JsonCastException`.
 
+## Streaming JSON from an LLM
+
+A model's structured output arrives a few characters at a time, and
+`jsonDecode` throws on all of it but the last. `partialJson()` turns a stream
+of text fragments into everything received so far, ready for the same casts:
+
+```dart
+await for (final reply in tokens.partialJson()) {
+  final json = asNullableMap(reply.value, field: 'reply') ?? const {};
+  showTitle(json.asNullableString('title') ?? '');
+}
+```
+
+`parsePartialJson(text)` does the same for one string:
+
+```dart
+parsePartialJson('{"title": "Hel').value;              // {title: Hel}
+parsePartialJson('{"done": true, "count": 12').value;  // {done: true}
+```
+
+- **Only what is certain is kept.** `12` may yet become `123`, so a number,
+  `true`, `false` or `null` the text ends in is left out until it is finished.
+- **Strings grow**, which is what a UI wants. Pass `keepPartialStrings: false`
+  to wait for the closing quote, for enums and ids that mean nothing in part.
+- **Use the `asNullable…` casts until `isComplete` is true**, then the strict
+  ones: a field that has not arrived is an absent field. A stream that ends
+  with `isComplete` false was cut off.
+- **Malformed is not the same as unfinished.** `{"a": nope` throws a
+  `FormatException` with the offset. A Markdown code fence around the JSON is
+  skipped; prose before it is not.
+
+Every fragment re-parses the text so far. That is unnoticeable for ordinary
+replies and starts to matter in the hundreds of kilobytes.
+
 ## Timestamps with no time zone
 
 `DateTime.parse` reads `'2026-08-23T09:15:00'` — no `Z`, no offset — in the
