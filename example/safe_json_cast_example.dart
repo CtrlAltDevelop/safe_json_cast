@@ -48,7 +48,7 @@ class Ticker {
       'tradable: $tradable, at: $updatedAt, tags: $tags, note: $note)';
 }
 
-void main() {
+Future<void> main() async {
   const good = '''
   {
     "symbol": "BTCUSDT",
@@ -160,4 +160,27 @@ void main() {
       entry: (Object? raw, String field) => asDouble(raw, field: field),
     ),
   );
+
+  await _readWhileItArrives();
+}
+
+/// Reads a model's reply as its fragments arrive, long before the JSON is
+/// whole. `servings` is absent while only `1` of `12` is there.
+Future<void> _readWhileItArrives() async {
+  final Stream<String> tokens = Stream<String>.fromIterable(
+    <String>[
+      '{"title": "Saffr',
+      'on rice", "servings": 1',
+      '2, "steps": ["Ri',
+      'nse"]}'
+    ],
+  );
+  await for (final PartialJson reply in tokens.partialJson()) {
+    final Map<String, dynamic> json =
+        asNullableMap(reply.value, field: 'reply') ?? const <String, dynamic>{};
+    print(
+      '${json.asNullableString('title')} | ${json.asNullableInt('servings')} '
+      '| ${json['steps']} | complete: ${reply.isComplete}',
+    );
+  }
 }
