@@ -1,6 +1,7 @@
 // The browser half of the example: the same `Ticker.fromJson` the console
 // example parses with, wired to an editable payload so a reader can break a
 // field and watch the message name it.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 
@@ -8,6 +9,7 @@ import 'package:safe_json_cast/safe_json_cast.dart';
 import 'package:web/web.dart' as web;
 
 import '../safe_json_cast_example.dart' show Ticker;
+import 'streaming.dart';
 
 /// The casts `Ticker.fromJson` applies, as data, so [SafeJsonMap.collectErrors]
 /// can report every bad field in one pass rather than the first one only.
@@ -38,6 +40,12 @@ void main() {
       _byId('payload') as web.HTMLTextAreaElement;
   payload.addEventListener('input', ((web.Event _) => _render(payload)).toJS);
   _render(payload);
+
+  _byId('replay').addEventListener(
+    'click',
+    ((web.Event _) => unawaited(replayReply())).toJS,
+  );
+  unawaited(replayReply());
 }
 
 void _render(web.HTMLTextAreaElement payload) {
