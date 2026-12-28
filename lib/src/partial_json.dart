@@ -126,7 +126,7 @@ class _PartialJsonParser {
   static final RegExp _hexPrefix = RegExp(r'^[0-9a-fA-F]{0,4}$');
   static final RegExp _scalarEnd = RegExp(r'[\s,:\[\]{}"`]');
   static final RegExp _numberPrefix =
-      RegExp(r'^-?(?:(?:0|[1-9]\d*)(?:\.\d*)?(?:(?<=\d)[eE][+-]?\d*)?)?$');
+      RegExp(r'^-?(?:(?:0|[1-9]\d*)(?:\.\d*|(?:\.\d+)?[eE][+-]?\d*)?)?$');
 
   final String _source;
   final bool _keepPartialStrings;
