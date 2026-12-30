@@ -58,7 +58,7 @@ bug against the right side of it.
 
 ```yaml
 dependencies:
-  safe_json_cast: ">=1.7.0 <2.0.0"
+  safe_json_cast: ">=1.8.0 <2.0.0"
 ```
 
 Requires Dart 3.4.0 or newer — Flutter 3.22.0 or newer, if you are on
@@ -332,6 +332,58 @@ is a comma that is not three-digit grouping (`'1,5'`).
 Input that cannot mean what it says is rejected: a date such as `2026-02-30`,
 a number too big for an `int`, an overflowing ISO 8601 duration and a path with
 an unclosed bracket all throw `JsonCastException`.
+
+## Models, arrays and formats (1.8)
+
+`asObject` and `asObjectList` build nested models and keep the whole path in
+the failure, which `fromJson(asMap(...))` loses:
+
+```dart
+final user = json.asObject('user', fromJson: User.fromJson);
+final orders = json.asObjectList('orders', fromJson: Order.fromJson);
+// FormatException: Field "orders[2].price"="x" cannot be parsed as double.
+```
+
+Shapes that are not plain objects and lists:
+
+```dart
+final (price, qty) = json.asTuple2('bid', first: asDouble, second: asDouble);
+json.asTuple3('rgb', first: asInt, second: asInt, third: asInt);
+json.asKeyedMap('qtyById', key: asInt,
+    entry: (raw, field) => asDouble(raw, field: field)); // Map<int, double>
+json.asLenientMapOf('rates',
+    entry: (raw, field) => asDouble(raw, field: field),
+    onSkip: log.warn);
+json.asDelimitedList('symbols',                           // 'btc, eth'
+    element: (raw, field) => asString(raw, field: field));
+json.asJsonArray('tags');                                 // list, or '["a"]'
+```
+
+Formats:
+
+| Cast | Accepts | Returns |
+| --- | --- | --- |
+| `asDecimalString` | `'+1,234.500'` | `'1234.500'`, never through a `double` |
+| `asHexColor` | `#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA` | `0xAARRGGBB` |
+| `asHexBytes` | `'0aff'`, `'0x0AFF'` | `Uint8List` |
+| `asWebUrl` | absolute `http` / `https` with a host | `Uri` |
+| `asTimeOfDay` | `'09:30'`, `'23:59:59.5'` | `Duration` since midnight |
+
+`blankAsNull` wraps any cast for APIs that send `""` to mean nothing:
+
+```dart
+json.castAt('price', blankAsNull(asDouble, also: {'N/A', '-'})); // double?
+```
+
+A caught failure can be re-pathed or reported as data:
+
+```dart
+on JsonCastException catch (e) {
+  e.under('response').field; // response.orders[2].price
+  e.jsonPointer;             // /orders/2/price
+  e.toReport();              // {field, pointer, expected, message}
+}
+```
 
 ## Streaming JSON from an LLM
 

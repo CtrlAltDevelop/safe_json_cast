@@ -20,7 +20,11 @@ DateTime asEpochDateTime(
 }) {
   final Object? number = value is String ? num.tryParse(value.trim()) : value;
   if (number is num && number.isFinite) {
-    return asDateTime(number, field: field, unit: unit);
+    try {
+      return asDateTime(number, field: field, unit: unit);
+    } on JsonCastException {
+      // Falls through, to quote the value as it arrived.
+    }
   }
   throw JsonCastException.unparsable(
     field: field,
