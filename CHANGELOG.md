@@ -1,3 +1,33 @@
+## Unreleased
+
+- **New: `asObject` / `asObjectList`**, building models from nested objects
+  with the whole path in errors (`orders[2].price`).
+- **New: `JsonCastException.under`, `jsonPointer` and `toReport`** (an
+  extension), to re-path a failure and render it for logs or API responses.
+- **New: `asTuple2` / `asTuple3`** for fixed-size arrays such as
+  `[price, quantity]`.
+- **New: `asKeyedMap`**, converting a dictionary's keys as well as its values.
+- **New: `asLenientMapOf`**, dropping and reporting bad dictionary entries.
+- **New: `asDelimitedList`** for lists sent as `'a,b,c'`.
+- **New: `asJsonArray`**, an array that may still be encoded as text or bytes.
+- **New: `asHexBytes`, `asHexColor`, `asDecimalString`, `asWebUrl` and
+  `asTimeOfDay`.**
+- **New: `blankAsNull`**, wrapping any cast so `""` (and chosen sentinels)
+  read as `null`.
+- The new casts have `Map` methods, and `asNullable…` twins except for
+  `asLenientMapOf` and `blankAsNull`.
+- Perf: `parsePartialJson` no longer re-decodes strings that have no escapes,
+  about 1.8x faster on a 113 kB string-heavy document (AOT).
+- **Fix:** `asLocalizedNum(..., decimalSeparator: ',')` read `'1,5'` as 15,
+  because the default group separator stripped the comma. It is now 1.5.
+- **Fix:** `groupSeparator: ' '` also accepts no-break spaces.
+- **Fix:** `castEach` named `orders[*]` rather than `orders[1]` when an entry
+  had the wrong shape.
+- **Fix:** `asLocalizedNum` and `asEpochDateTime` errors carry the value as it
+  arrived, not the normalized one.
+- **Fix (web):** `asInt` returned `1e300` instead of throwing.
+- **Fix (web):** `asMinorUnits` accepted 2^53 + 1 minor units as 2^53.
+
 ## 1.7.0
 
 - **New: `parsePartialJson`**, reading JSON that stops anywhere, such as a
