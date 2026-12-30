@@ -58,7 +58,7 @@ bug against the right side of it.
 
 ```yaml
 dependencies:
-  safe_json_cast: ">=1.7.0 <2.0.0"
+  safe_json_cast: ">=1.8.0 <2.0.0"
 ```
 
 Requires Dart 3.4.0 or newer — Flutter 3.22.0 or newer, if you are on

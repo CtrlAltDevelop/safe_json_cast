@@ -1,4 +1,4 @@
-## Unreleased
+## 1.8.0 - 2026-12-30
 
 - **New: `asObject` / `asObjectList`**, building models from nested objects
   with the whole path in errors (`orders[2].price`).
@@ -19,7 +19,8 @@
 - Perf: `parsePartialJson` no longer re-decodes strings that have no escapes,
   about 1.8x faster on a 113 kB string-heavy document (AOT).
 - **Fix:** `asLocalizedNum(..., decimalSeparator: ',')` read `'1,5'` as 15,
-  because the default group separator stripped the comma. It is now 1.5.
+  because the default group separator stripped the comma. It is now 1.5. Grouped text such as `'1.234,5'` now
+  throws unless `groupSeparator: '.'` is passed.
 - **Fix:** `groupSeparator: ' '` also accepts no-break spaces.
 - **Fix:** `castEach` named `orders[*]` rather than `orders[1]` when an entry
   had the wrong shape.
