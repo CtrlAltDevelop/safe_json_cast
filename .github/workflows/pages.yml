@@ -1,16 +1,13 @@
-# Publishes the browser example to https://ctrlaltdev.me/safe_json_cast/
-# when a pull request is merged into main.
+# Deploys the demo after a release has been published to pub.dev. workflow_run
+# runs on main, which the github-pages environment requires.
 # Repo Settings → Pages → Source must be "GitHub Actions".
-#
-# Inline rather than a ci-workflows job: this is a pure Dart package, and the
-# shared flutter-web-pages.yml builds a Flutter app. Worth lifting into
-# ci-workflows as dart-web-pages.yml once a second package needs it.
 
 name: Pages
 
 on:
-  push:
-    branches: [main]
+  workflow_run:
+    workflows: [Publish]
+    types: [completed]
 
 concurrency:
   group: pages
@@ -20,6 +17,7 @@ permissions: {}
 
 jobs:
   build:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     name: Build for the web
     runs-on: ubuntu-latest
     permissions:
