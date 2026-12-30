@@ -238,12 +238,18 @@ class _PartialJsonParser {
     final int start = _at++;
     // Where the text can be cut without splitting an escape.
     int safeEnd = _at;
+    // No escape and no control character: the text is the source slice, and
+    // jsonDecode has nothing to do.
+    bool plain = true;
     while (!_atEnd) {
       final int unit = _source.codeUnitAt(_at);
       if (unit == _quote) {
         _at++;
-        return _decode(_source.substring(start, _at), start) as String;
+        return plain
+            ? _source.substring(start + 1, _at - 1)
+            : _decode(_source.substring(start, _at), start) as String;
       }
+      if (unit == _backslash || unit < 0x20) plain = false;
       if (unit != _backslash) {
         _at++;
       } else if (_source.startsWith('u', _at + 1)) {
