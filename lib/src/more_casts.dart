@@ -135,6 +135,7 @@ final RegExp _amount = RegExp(
   r'^([+-])?([1-9]\d{0,2}(?:,\d{3})+|\d*)(?:\.(\d*))?$',
 );
 final RegExp _trailingZeros = RegExp(r'0+$');
+final RegExp _leadingZeros = RegExp('^0+');
 
 /// 2^53, the largest integer a JavaScript number holds exactly.
 const int _maxExactInt = 9007199254740992;
@@ -161,10 +162,13 @@ int asMinorUnits(Object? value, {required String field, int decimals = 2}) {
     final String fraction = m.group(3) ?? '';
     final String places = fraction.replaceFirst(_trailingZeros, '');
     if (whole.length + fraction.length > 0 && places.length <= decimals) {
-      final int? units = int.tryParse(
-        '0$whole${places.padRight(decimals, '0')}',
-      );
-      if (units != null && units <= _maxExactInt) {
+      final String digits = '$whole${places.padRight(decimals, '0')}';
+      final int? units = int.tryParse('0$digits');
+      // On the web 2^53 + 1 parses to 2^53, so the limit is checked as text.
+      if (units != null &&
+          units <= _maxExactInt &&
+          (units < _maxExactInt ||
+              digits.replaceFirst(_leadingZeros, '') == '$_maxExactInt')) {
         return m.group(1) == '-' ? -units : units;
       }
     }

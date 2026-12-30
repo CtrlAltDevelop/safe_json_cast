@@ -1,5 +1,6 @@
 import 'calendar.dart';
 import 'exception.dart';
+import 'range.dart';
 
 /// The shape every cast in this package has: a raw JSON value in, a [T] out,
 /// and the name of the field to quote when it fails.
@@ -90,39 +91,12 @@ bool _fieldsInRange(String text) {
       second <= 60;
 }
 
+const bool _isWeb = identical(0, 0.0);
+
 /// Whether [value] truncates to an [int] without being clamped. 2^63 is written
 /// as a double so the bound also compiles to JavaScript.
 bool _fitsInt(num value) =>
     value >= -9223372036854775808.0 && value < 9223372036854775808.0;
-
-/// Rejects [converted] when it falls outside an inclusive bound the caller
-/// asked for, quoting the [raw] value the field arrived as.
-T _checkRange<T extends num>(
-  T converted,
-  String field,
-  Object? raw,
-  String expectedType,
-  num? min,
-  num? max,
-) {
-  if (min != null && converted < min) {
-    throw JsonCastException.outOfRange(
-      field: field,
-      value: raw,
-      expectedType: expectedType,
-      bound: max == null ? 'the minimum $min' : 'the range $min..$max',
-    );
-  }
-  if (max != null && converted > max) {
-    throw JsonCastException.outOfRange(
-      field: field,
-      value: raw,
-      expectedType: expectedType,
-      bound: min == null ? 'the maximum $max' : 'the range $min..$max',
-    );
-  }
-  return converted;
-}
 
 /// Strips grouping commas and surrounding whitespace from [text], without
 /// allocating when there is nothing to strip — the common case for a numeric
@@ -218,12 +192,12 @@ String? asNullableCleanUrl(Object? value, {required String field}) {
 /// cannot be parsed.
 double asDouble(Object? value, {required String field, num? min, num? max}) {
   if (value is num && value.isFinite) {
-    return _checkRange(value.toDouble(), field, value, 'double', min, max);
+    return checkRange(value.toDouble(), field, value, 'double', min, max);
   }
   if (value is String) {
     final parsed = _parseFinite(value);
     if (parsed != null) {
-      return _checkRange(parsed, field, value, 'double', min, max);
+      return checkRange(parsed, field, value, 'double', min, max);
     }
   }
   throw JsonCastException.unparsable(
@@ -265,19 +239,23 @@ double? asNullableDouble(
 /// Throws a [FormatException] naming [field] and quoting the value when it
 /// cannot be parsed.
 int asInt(Object? value, {required String field, num? min, num? max}) {
-  if (value is int) return _checkRange(value, field, value, 'int', min, max);
+  // On the web a whole double such as 1e300 is an `int` too. Natively every
+  // `int` fits, and [_fitsInt] would reject the largest one.
+  if (value is int && (!_isWeb || _fitsInt(value))) {
+    return checkRange(value, field, value, 'int', min, max);
+  }
   if (value is num && _fitsInt(value)) {
-    return _checkRange(value.toInt(), field, value, 'int', min, max);
+    return checkRange(value.toInt(), field, value, 'int', min, max);
   }
   if (value is String) {
     final String text = _normalizeNumber(value);
     final int? exact = int.tryParse(text);
     if (exact != null) {
-      return _checkRange(exact, field, value, 'int', min, max);
+      return checkRange(exact, field, value, 'int', min, max);
     }
     final double? parsed = _parseFinite(text);
     if (parsed != null && _fitsInt(parsed)) {
-      return _checkRange(parsed.toInt(), field, value, 'int', min, max);
+      return checkRange(parsed.toInt(), field, value, 'int', min, max);
     }
   }
   throw JsonCastException.unparsable(
@@ -526,12 +504,12 @@ List<T>? asNullableList<T>(
 /// cannot be parsed.
 num asNum(Object? value, {required String field, num? min, num? max}) {
   if (value is num && value.isFinite) {
-    return _checkRange(value, field, value, 'num', min, max);
+    return checkRange(value, field, value, 'num', min, max);
   }
   if (value is String) {
     final num? parsed = num.tryParse(_normalizeNumber(value));
     if (parsed != null && parsed.isFinite) {
-      return _checkRange(parsed, field, value, 'num', min, max);
+      return checkRange(parsed, field, value, 'num', min, max);
     }
   }
   throw JsonCastException.unparsable(
@@ -1040,10 +1018,19 @@ List<T> castEach<T>(Object? root, String path, JsonCast<T> cast) {
       }
       return;
     }
+    final bool isIndex = segment.startsWith('[');
+    // [_step] would name the path as written, `[*]` and all.
+    if (current != null && (isIndex ? current is! List : current is! Map)) {
+      throw JsonCastException.wrongType(
+        field: at,
+        value: current,
+        expectedType: isIndex ? 'a JSON array' : 'a JSON object',
+      );
+    }
     walk(
       current == null ? null : _step(current, segments, i, path).value,
       i + 1,
-      i == 0 || segment.startsWith('[') ? '$at$segment' : '$at.$segment',
+      i == 0 || isIndex ? '$at$segment' : '$at.$segment',
     );
   }
 

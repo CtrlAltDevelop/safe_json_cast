@@ -56,7 +56,11 @@ void main() {
 
   group('asInt precision', () {
     test('keeps every digit of a long integer string', () {
-      expect(asInt('9007199254740993', field: 'id'), 9007199254740993);
+      // Parsed, not written as a literal: JavaScript cannot compile one.
+      expect(
+        asInt('9007199254740993', field: 'id'),
+        int.parse('9007199254740993'),
+      );
       expect(asInt(' 1,024 ', field: 'id'), 1024);
     });
 
