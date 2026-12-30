@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'calendar.dart';
 import 'casts.dart';
@@ -201,20 +202,50 @@ Map<String, dynamic> asJsonObject(Object? value, {required String field}) {
   if (value is! String && value is! List<int>) {
     return asMap(value, field: field);
   }
-  final Object? decoded;
+  return asMap(_decodeJson(value!, field, 'a JSON object'), field: field);
+}
+
+/// Decodes JSON text or UTF-8 bytes, never quoting the payload in the message.
+Object? _decodeJson(Object value, String field, String expectedType) {
   try {
-    decoded = jsonDecode(
+    return jsonDecode(
       value is String ? value : utf8.decode(value as List<int>),
     );
   } on FormatException catch (error) {
     throw JsonCastException(
       field: field,
       value: value,
-      expectedType: 'a JSON object',
+      expectedType: expectedType,
       message: 'Field "$field" is not valid JSON: ${error.message}.',
     );
   }
-  return asMap(decoded, field: field);
+}
+
+/// Casts a JSON array that may still be encoded: a list, a JSON [String], or
+/// UTF-8 bytes (a [Uint8List]).
+///
+/// The array counterpart of [asJsonObject], for a response body that is a list
+/// or a list nested as a string.
+///
+/// Throws a [JsonCastException] naming [field] when the text cannot be decoded
+/// or does not decode to an array.
+List<dynamic> asJsonArray(Object? value, {required String field}) {
+  Object? decoded = value;
+  if (value is String || value is Uint8List) {
+    decoded = _decodeJson(value!, field, 'a JSON array');
+  }
+  if (decoded is List) return decoded;
+  throw JsonCastException.wrongType(
+    field: field,
+    value: decoded,
+    expectedType: 'a JSON array',
+  );
+}
+
+/// Casts like [asJsonArray], mapping `null` to `null`.
+List<dynamic>? asNullableJsonArray(Object? value, {required String field}) {
+  if (value == null) return null;
+  return asJsonArray(value, field: field);
 }
 
 /// Casts like [asJsonObject], mapping `null` to `null`.
@@ -229,6 +260,42 @@ Map<String, dynamic>? asNullableJsonObject(
 final RegExp _uuid = RegExp(
   r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
 );
+
+/// Casts a decimal number to clean text without ever going through a [double],
+/// for arbitrary-precision types and exact storage.
+///
+/// `' +1,234.500 '` is `'1234.500'`: grouping commas, a `+` and leading zeros
+/// go, and trailing zeros stay. Commas are accepted only as thousands
+/// grouping, as in [asMinorUnits]. A [num] is rendered with `toString()`, and
+/// rejected if that needs an exponent.
+///
+/// Throws a [JsonCastException] naming [field] when [value] is not a plain
+/// decimal.
+String asDecimalString(Object? value, {required String field}) {
+  final RegExpMatch? m = value is num || value is String
+      ? _amount.firstMatch(value.toString().trim())
+      : null;
+  if (m != null) {
+    final String whole =
+        m.group(2)!.replaceAll(',', '').replaceFirst(_leadingZeros, '');
+    final String fraction = m.group(3) ?? '';
+    if (m.group(2)!.isNotEmpty || fraction.isNotEmpty) {
+      return '${m.group(1) == '-' ? '-' : ''}${whole.isEmpty ? '0' : whole}'
+          '${fraction.isEmpty ? '' : '.$fraction'}';
+    }
+  }
+  throw JsonCastException.unparsable(
+    field: field,
+    value: value,
+    expectedType: 'decimal',
+  );
+}
+
+/// Casts like [asDecimalString], mapping `null` to `null`.
+String? asNullableDecimalString(Object? value, {required String field}) {
+  if (value == null) return null;
+  return asDecimalString(value, field: field);
+}
 
 /// Casts a hyphenated UUID of any version, returned in lowercase.
 ///

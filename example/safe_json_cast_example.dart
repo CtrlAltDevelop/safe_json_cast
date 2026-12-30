@@ -161,7 +161,32 @@ Future<void> main() async {
     ),
   );
 
+  _modelsAndArrays();
+
   await _readWhileItArrives();
+}
+
+/// Nested models, `[price, quantity]` pairs and blank strings.
+void _modelsAndArrays() {
+  final Map<String, dynamic> book = jsonDecode(
+    '{"bids": [["64120.5", "0.3"]], "tint": "#1e90ff", "fee": "", '
+    '"tickers": [{"symbol": "BTCUSDT"}]}',
+  ) as Map<String, dynamic>;
+
+  final (double price, double qty) = asTuple2(
+    book.castAt('bids[0]', asJsonArray),
+    field: 'bids[0]',
+    first: asDouble,
+    second: asDouble,
+  );
+  print('$qty at $price, tint ${book.asHexColor('tint')}');
+  print(book.castAt('fee', blankAsNull(asDouble))); // null
+
+  try {
+    book.asObjectList('tickers', fromJson: Ticker.fromJson);
+  } on JsonCastException catch (error) {
+    print('${error.field} (${error.jsonPointer})'); // tickers[0].lastPrice
+  }
 }
 
 /// Reads a model's reply as its fragments arrive, long before the JSON is
